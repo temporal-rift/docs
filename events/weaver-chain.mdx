@@ -84,10 +84,11 @@ chain penalty — chain length is unchanged.
 The Weaver may `THREAD` again only while the chain and game remain active.
 
 `cause` names which of these happened (optional; always set by the producer from `timeline-event` 7.6.0):
-`RESOLVED_DIFFERENTLY` (another outcome won), `NO_WINNER` (the event stalled or cascaded, or the link expired when its
-era ended), `CHAIN_CONFLICT_CLEARED` (a chain-conflict paradox on the link cascaded or was cleared after Tapestry
-protection was consumed), `ANNIHILATE_ABSORBED` and `GAME_ENDED`. Only `RESOLVED_DIFFERENTLY` is a missed Thread
-(`CHAIN_LINK_MISSED`, −1 by default); an absent cause is not a miss.
+`RESOLVED_DIFFERENTLY` (another outcome won and the linked outcome was not annihilated), `NO_WINNER` (the event stalled
+or cascaded, or the link expired when its era ended), `CHAIN_CONFLICT_CLEARED` (the linked outcome was annihilated and
+its chain-conflict paradox was cleared, or that paradox cascaded after Tapestry protection was consumed),
+`ANNIHILATE_ABSORBED` and `GAME_ENDED`. Only `RESOLVED_DIFFERENTLY` is a missed Thread (`CHAIN_LINK_MISSED`, −1 by
+default); an annihilated link is never a miss, and an absent cause is not a miss.
 
 ## ChainCompleted 🌐
 
