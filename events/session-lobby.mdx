@@ -70,11 +70,18 @@ Produced once per player. The `notification` module delivers each copy only to t
     { "playerId": "uuid", "playerName": "Cy" }
   ],
   "totalFactions": 3,
-  "deckSize": 30
+  "deckSize": 30,
+  "winScoreThreshold": 20,
+  "victory": {
+    "standingsFormat": "ERA_PLACEMENT",
+    "placementAwards": [2, 1],
+    "normalVictory": false,
+    "winScoreThreshold": null
+  }
 }
 ```
 
-`players` is the game's roster in seat order, with the name each player chose in the lobby. Each `playerName` is 1 to 32 characters. Players who left the lobby before the start are not on it.
+`players` is the game's roster in seat order, with the name each player chose in the lobby. Each `playerName` is 1 to 32 characters. Players who left the lobby before the start are not on it. `winScoreThreshold` is the total score at or above which a player qualifies for normal victory; it is superseded by `victory` — read `victory` when it is present. `victory` is optional: `standingsFormat` is `TOTAL` or `ERA_PLACEMENT`; `placementAwards` is the 1–4 non-increasing awards list, present only under `ERA_PLACEMENT`; `normalVictory` is whether reaching the threshold or a faction objective ends the game (always `false` under `ERA_PLACEMENT`); `winScoreThreshold` is required and nullable, `null` when normal victory is off.
 
 ## GameStartFailed 🌐
 

@@ -7,6 +7,10 @@ description: "Faction goals, win conditions, and special actions"
 Each game uses exactly as many factions as there are players (3–5), drawn randomly from the roster of 5. Each player is
 assigned exactly one faction secretly at game start. No two players share a faction.
 
+The win conditions below describe `TOTAL` games. Under `ERA_PLACEMENT` normal victory is off and every game ends by
+timeline stabilization or collapse, with the highest cumulative match points winning — see
+[Scoring](/game-design/scoring#era-placement-standings).
+
 ## Faction goals and win conditions
 
 | Faction             | Goal                                              | Win condition                                               |
@@ -54,16 +58,16 @@ without it, a faction with a strong repeatable special would rarely need to play
 
 | Special     | Effect                                                                      |
 |-------------|-----------------------------------------------------------------------------|
-| **Rewrite** | Commit to a secret preferred outcome — any available outcome. Once per era, and only inside the faction-bet window (up to Round 2 by default; the latest round is configurable): a later attempt is rejected at no cost and your slot stays open. Your first Rewrite of the era is locked and cannot be replaced. It scores when its event resolves with your outcome, costs you points when it resolves with a different one, and does neither if the event stalls or cascades (see [Scoring](/game-design/scoring)) |
-| **Mimic**   | Independently reapply the strongest same-round inward transfer by another player toward the named outcome — a Push targeting it or a Swing destined for it (largest magnitude); a Suppress or a Swing away from it never qualifies, so naming an outcome always raises it or does nothing — a fresh shift at Mimic's own magnitude, not a copy of that card's already-applied result. A Trace of the named event shows the tracer your Mimic, which reveals you as the Revisionist |
+| **Rewrite** | Commit to a secret preferred outcome — any available outcome. Once per era, and only inside the faction-bet window (up to Round 2 by default; the latest round is configurable): a later attempt is rejected at no cost and your slot stays open. Your first Rewrite of the era is locked and cannot be replaced. It scores when its event resolves with your outcome, costs you points when it resolves with a different one, and does neither if the event stalls or cascades (see [Scoring](/game-design/scoring)). When the matched-target rule is on, a Mimic-linked credit needs a copied transfer that took effect; an erased preferred outcome voids the Rewrite with a `SECRET_OUTCOME_VOIDED` consolation |
+| **Mimic**   | Independently reapply the strongest same-round inward transfer by another player toward the named outcome — a Push targeting it or a Swing destined for it (largest magnitude); a Suppress or a Swing away from it never qualifies, so naming an outcome always raises it or does nothing — a fresh shift at Mimic's own magnitude, not a copy of that card's already-applied result. It pays only when it copied such a transfer, the copy took effect, and the named outcome won its event that era. A Trace of the named event shows the tracer your Mimic, which reveals you as the Revisionist |
 | **Obscure** | Action Rounds 1–2 only. Disguise yourself for the next round: every Intercept on you samples one decoy hand the size of your real hand, holding only cards already revealed this era plus fresh decoys, and a Trace of that round leaves you out, so a Mimic you play that round cannot be traced |
 
 ### 🧵 Weavers
 
 | Special      | Effect                                                                      |
 |--------------|-----------------------------------------------------------------------------|
-| **Thread**   | Name a current-era, not-yet-resolved outcome as a pending link; it carries no probability push by default (the configured Thread shift, `game.rules.probability.thread-shift`, is zero), and a Stall clears the link without penalty. Only inside the faction-bet window (up to Round 2 by default): a later attempt is rejected at no cost and your slot stays open |
-| **Tapestry** | Arm protection for the chain's pending link for the rest of this era (requires chain of 2+). An Annihilate against the link still raises a Chain Conflict paradox, but the chain can't break: if the paradox cascades, only the link clears. The erased outcome can't win, so the link clears either way; until then it stays pending, so move it with Reweave rather than Thread a new one |
+| **Thread**   | Name a current-era, not-yet-resolved outcome as a pending link; it carries no probability push by default (the configured Thread shift, `game.rules.probability.thread-shift`, is zero), and a Stall clears the link without penalty. Only inside the faction-bet window (up to Round 2 by default): a later attempt is rejected at no cost and your slot stays open. When Chain Conflict detection is off, an annihilated pending link clears at once with cause `OUTCOME_ANNIHILATED` and never breaks the chain |
+| **Tapestry** | Arm protection for the chain's pending link for the rest of this era (requires chain of 2+). The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` still raises a Chain Conflict paradox but the chain can't break — if the paradox cascades, only the link clears; `ABSORBS` clears the link at once with no paradox; `BLOCKS_ERASURE` blocks the erasure itself so the link stays pending. The erased outcome can't win, so the link clears either way except under `BLOCKS_ERASURE`; until then it stays pending, so move it with Reweave rather than Thread a new one. See [Paradox](/game-design/paradox#weaver-switches) for the full combination table |
 | **Reweave**  | Once per era and only inside the faction-bet window (up to Round 2 by default; a later attempt costs nothing), move the chain's pending link to a different unresolved current-era outcome; the link still has to win to count, so Reweave dodges an Annihilate on the predicted outcome but never adds length on its own |
 
 ### 📣 Activists

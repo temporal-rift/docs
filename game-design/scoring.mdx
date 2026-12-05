@@ -8,6 +8,14 @@ All values are provisional — balance is determined through playtesting. The ta
 complete `game.rules.scoring.score-deltas` configuration. Deployments can override those values; score history retains
 the exact delta applied to each entry.
 
+## Match points
+
+Era-placement games use an exact fractional score called match points alongside the signed total. A value is written
+as `{ numerator, denominator }` in lowest terms. The denominator always divides 60, because at most five seats can
+share integer awards. Equal values have equal fields, so ties are exact: consumers compare by cross-multiplication
+and never round. On screen show a mixed number with the exact fraction (`2`, `1/2`, `2 1/2`) with the seat's place
+beside it — never a rounded decimal, which hides exact ties.
+
 ## Scoring table
 
 | Faction | Scoring trigger | Points |
@@ -30,6 +38,10 @@ the exact delta applied to each entry.
 | | Rally-mode declaration's event resolves with another outcome | −2 |
 | | Momentum-mode declaration's event resolves with another outcome | −1 |
 | | Live Expose reveals a qualifying Round-1 Push, Suppress, or Swing signature on the event your declaration names | +2 |
+| | Committed outcome erased that era (voided bet: `DECLARED_OUTCOME_VOIDED`) | +1 |
+| 🔄 Revisionists | Committed Rewrite erased that era (voided bet: `SECRET_OUTCOME_VOIDED`) | +1 |
+| 📜 Prophets | Writing expired by a shielded erasure (voided bet: `WRITTEN_OUTCOME_VOIDED`) | +1 |
+| 🧵 Weavers | Pending link's outcome erased that era, link cleared without a break (voided bet: `CHAIN_LINK_VOIDED`) | +1 |
 
 An Annihilate scores only when its target was still in contention and held the highest probability among the
 event's remaining outcomes (a tie for highest counts) before that round's Annihilates took effect. Erasing a trailing
@@ -82,7 +94,18 @@ awards no bonus.
 A Revisionist loses the bonus only when another player's Trace reports their Mimic. Your own Trace never costs it, and
 a Mimic played in a round your Obscure covers cannot be traced. Nothing else counts: Activist declarations, Exposes,
 Weaver chain links, working out who is left from the factions in play, and reading score totals never cost the bonus.
-Mimic can earn +1 when it contributes to a win, but each uncovered Mimic risks the +4.
+Mimic pays only when it copied another player's inward transfer toward the named outcome, the copy took effect, and
+the named outcome won its event that era; otherwise it scores nothing and is not penalized.
+
+A voided bet pays a consolation of +1, once per seat and era: an erased declaration pays `DECLARED_OUTCOME_VOIDED`,
+an erased Rewrite pays `SECRET_OUTCOME_VOIDED`, a writing expired by a shielded erasure pays `WRITTEN_OUTCOME_VOIDED`,
+and a pending link whose outcome was erased without a break pays `CHAIN_LINK_VOIDED`. A void is not a success: no
+objective step, no streak, no Momentum eligibility, no winning era, no written resolution, no chain growth. A break
+keeps its penalty and is never paid.
+
+When the Eraser credit ladder is configured, only the best Eraser result counts per seat and era: the first listed
+reason present among `ANNIHILATED_OUTCOME`, `CORRUPTED_OPPONENT_CARD` and `ANNIHILATION_WASTED` is credited, and any
+other occurrence in that seat-era is published at 0 with `suppressedBy` naming the credited reason.
 
 ### Cross-faction rules
 
@@ -98,7 +121,11 @@ nobody pays a cascade penalty for it, and the Stabilize itself costs nothing.
 
 ## Win conditions
 
-**Normal:** at the end of each era, every player with **20 points** or a completed faction objective qualifies. When
+How the game is won is fixed for the life of the game by `victory` (`standingsFormat` `TOTAL` or `ERA_PLACEMENT`).
+Under `TOTAL` the race below applies; under `ERA_PLACEMENT` the standings rule below replaces it and normal victory
+is off.
+
+**Normal (`TOTAL` only):** at the end of each era, every player with **20 points** or a completed faction objective qualifies. When
 several qualify together, only those with the highest total score win, and players tied on that total share the
 victory.
 
@@ -118,13 +145,42 @@ Rally can win on both chance and expected score — a fresh 33% outcome backed b
 
 ## Special endings
 
+Under `TOTAL`, the endings below name the highest total score as the winner, with the same tiebreak on objective
+progress. Under `ERA_PLACEMENT` they name the highest cumulative match points instead, ties share the win, and the
+objective-progress tiebreak does not apply. Totals are still recorded and shown under placement, unchanged.
+
 **Timeline Collapse (3 cascaded events).** Every player with the highest total score after that era's scoring,
 including cascade penalties, wins. A tie goes to the most progress toward the faction objective, and players still tied
 share the win. Faction does not otherwise matter, so the leader has a reason to let
-the timeline collapse and everyone behind has a reason to stabilize.
+the timeline collapse and everyone behind has a reason to stabilize. Under `ERA_PLACEMENT` the collapsing era's
+placement applies first — its era scores already include that era's cascade penalties — and then the highest match
+points win.
 
 **Timeline Stabilization (5 eras, no winner).** As in collapse, every player with the highest total score wins, with
-the same tiebreak on objective progress. No faction has a special claim on it.
+the same tiebreak on objective progress. No faction has a special claim on it. Under `ERA_PLACEMENT` the winners are
+the seats with the highest cumulative match points after era 5's placement.
+
+## Era-placement standings
+
+Each era pays match points by placement. A seat's **era score** is the sum of every score delta that era's scoring
+committed for that seat. A seat is **eligible** when it has not abandoned by that era's scoring boundary and its era
+score is above 0; otherwise it earns 0 for the era. Eligible seats are ranked by era score. Place *k* earns
+`awards[k]`, with `[2, 1]` in the reference configuration; places past the list earn 0. Seats tied on an era score
+share equally the sum of the awards for the places they occupy.
+
+Scores 6, 3, 3, 0 award 2, ½, ½, 0: the first seat takes the 2 for first place, the two tied seats split the
+1 for second place, and the scoreless seat is ineligible. Scores 5, 5, 5 award 1, 1, 1.
+
+A seat's **match points** are the sum of its era awards. They are banked: no later action, penalty, or ending can
+reduce them. The seats that have not abandoned and hold the highest match points win; ties share the win. An
+abandoned seat takes no place from the era in which it abandons, keeps its banked match points on display, and never
+wins.
+
+Normal victory does not exist under placement: neither the score threshold nor a faction objective ends the game.
+Games end by timeline stabilization after `game.rules.max-eras`, or by timeline collapse. Startup refuses
+`game.rules.victory.normal-victory: true` with `game.rules.stabilization.faction-claims: true` when the format is
+`ERA_PLACEMENT`. Objectives stay as progress shown to players, and their reasons still score era points; they no
+longer decide winners.
 
 ## Leaving the game
 
