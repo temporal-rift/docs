@@ -163,7 +163,7 @@ current era. Delivered only to the acting Weaver.
 
 Private confirmation that armed Tapestry protection was consumed by an Annihilate against the chain's pending link.
 The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` (the default) still raises a chain-conflict paradox
-for the link but the chain can no longer break over it — if that paradox cascades, only the link clears
+for the link when Chain Conflict detection is on, but the chain can no longer break over it — if that paradox cascades, only the link clears
 (`ChainLinkInvalidated`, no `ChainBroken`); `ABSORBS` raises no paradox and the link clears at once; `BLOCKS_ERASURE`
 blocks the erasure itself so the link stays pending and confirms normally if its outcome wins. Either way except
 blocking, the annihilated outcome can't win. Delivered only to the acting Weaver.

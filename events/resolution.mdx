@@ -376,13 +376,15 @@ invalidated without penalty; a later bet on the carried event has a new era orig
 `read-service` reshapes this per connected viewer before delivery: an `updates` entry keeps `faction` and
 `reason` only for the session belonging to that entry's `playerId`. Every other session receives the same
 entry with both fields removed — `playerId`, `pointsDelta`, and `newTotal` stay visible to everyone.
+`suppressedBy` follows the same entitlement as `reason`: it is omitted whenever `reason` is omitted, so an
+opponent's entry never discloses the credited reason.
 `reason` stays a string and also documents the four voided-bet reasons: `DECLARED_OUTCOME_VOIDED`,
 `SECRET_OUTCOME_VOIDED`, `WRITTEN_OUTCOME_VOIDED`, and `CHAIN_LINK_VOIDED`, each paid at most once per
 seat and era when the committed outcome is erased.
 
 `suppressedBy` is optional and present only on an entry whose `pointsDelta` is 0 because an exclusive credit
 group credited another reason in the same seat-era. It names the reason credited instead; a repeat of the
-credited reason names itself.
+credited reason names itself. It follows the same entitlement as `reason`: it is omitted whenever `reason` is omitted.
 
 ## EraStandingsUpdated 🌐
 

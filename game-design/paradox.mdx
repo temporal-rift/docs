@@ -63,8 +63,9 @@ timeline. The players with the highest total score win. With the score tiebreak 
 Two configuration switches change the Weaver's fate. `game.rules.paradox.chain-conflict` mirrors the Fate
 Contradiction switch: when it is `false`, an annihilated pending link raises no paradox and clears at once with
 `ChainLinkInvalidated.cause` `OUTCOME_ANNIHILATED`. It pays `CHAIN_LINK_VOIDED` where void payments are on, leaves
-the chain with all its confirmed links, and counts one fewer event toward collapse — with one fewer −2 for every
-seat and one fewer Detonate opportunity. Nothing replaces the break: `CHAIN_BROKEN` becomes unreachable.
+the chain with all its confirmed links, and removes that link's Chain Conflict from the cascade count — one fewer
+event toward collapse, with one fewer −2 for every seat and one fewer Detonate opportunity, when no other unresolved
+finding still cascades that event. Nothing replaces the break: `CHAIN_BROKEN` becomes unreachable.
 
 `game.rules.tapestry.protection` takes `CONFLICT_STANDS` (today's default), `ABSORBS` (today's absorbing rule), or
 `BLOCKS_ERASURE` (new). Under `BLOCKS_ERASURE` an Annihilate on a protected pending link has no effect — no erasure,

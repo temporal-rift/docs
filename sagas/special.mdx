@@ -29,8 +29,12 @@ flowchart TD
   E -->|Another outcome wins| G[emit ChainLinkInvalidated — no penalty]
   E -->|Event Stalls or cascades| G
   E -->|Annihilated, Tapestry armed| H[emit ChainProtectionConsumed — chain guarded this era]
+  H -->|BLOCKS_ERASURE| M[link stays pending — wait for next THREAD]
+  H -->|ABSORBS| G
+  H -->|CONFLICT_STANDS, chain-conflict on| I
+  H -->|CONFLICT_STANDS, chain-conflict off| N[emit ChainLinkInvalidated OUTCOME_ANNIHILATED — no penalty]
   E -->|Annihilated, unprotected, chain-conflict on| I[raise CHAIN_CONFLICT paradox]
-  E -->|Annihilated, chain-conflict off| G[emit ChainLinkInvalidated OUTCOME_ANNIHILATED — no penalty]
+  E -->|Annihilated, chain-conflict off| N
   I -->|Resolved — chain intact, erased outcome can't win| G
   I -->|Cascaded, chain guarded| G
   I -->|Cascaded, unguarded| J[emit ChainBroken — saga ends; next THREAD starts a new chain]
@@ -43,7 +47,7 @@ flowchart TD
 
 | Event | Outcome |
 |---|---|
-| `TAPESTRY` played (chain ≥ 2, not yet used this era) | Arm protection for the pending link, for the rest of this era — emit `ChainProtectionArmed`. The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` still raises a conflict but never breaks, `ABSORBS` clears at once, `BLOCKS_ERASURE` keeps the link pending |
+| `TAPESTRY` played (chain ≥ 2, not yet used this era) | Arm protection for the pending link, for the rest of this era — emit `ChainProtectionArmed`. The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` still raises a conflict when Chain Conflict detection is on but never breaks, `ABSORBS` clears at once, `BLOCKS_ERASURE` keeps the link pending |
 | `REWEAVE` played (once per era) | Move the current-era pending link to a different live current-era outcome — emit `ChainReAnchored`, length unchanged, link still pending; never completes the chain |
 | Pending link's event Stalls or cascades | Emit `ChainLinkInvalidated` in that era; confirmed links stay and a later Thread is a new prediction |
 | Pending link annihilated with `chain-conflict: false` | Emit `ChainLinkInvalidated` with `OUTCOME_ANNIHILATED` at once — no paradox, no break |

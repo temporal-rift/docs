@@ -63,8 +63,9 @@ An Annihilate that erases that written outcome in the same round or a later one 
 for either side: the Eraser gets no points and no step toward the win condition, even if the outcome was leading,
 and the Prophet's writing and any Fulfillment on that event expire with no score and no penalty, whichever outcome
 wins. An Annihilate in an earlier round than the writing, or on a different outcome, scores as usual. This rule is
-the setting `game.rules.scoring.written-outcome-shields-annihilation` (on by default). Nothing announces it; the only
-trace is the missing score.
+the setting `game.rules.scoring.written-outcome-shields-annihilation` (on by default). The writing and any Fulfillment
+on that event expire with no score and no penalty; where void payments are on, the Prophet still receives the
+`WRITTEN_OUTCOME_VOIDED` consolation (+1) for the shielded erasure.
 
 An Expose still reveals the target's Round-1 signature at Round-2 close whatever the Activist declared, but it earns
 its +2 only when that signature is on the event your own declaration of the era (Rally or Momentum) names. A reveal on
@@ -158,7 +159,8 @@ points win.
 
 **Timeline Stabilization (5 eras, no winner).** As in collapse, every player with the highest total score wins, with
 the same tiebreak on objective progress. No faction has a special claim on it. Under `ERA_PLACEMENT` the winners are
-the seats with the highest cumulative match points after era 5's placement.
+the seats with the highest cumulative match points after the final era's placement (`game.rules.max-eras`, five in
+the reference configuration).
 
 ## Era-placement standings
 
@@ -177,7 +179,9 @@ abandoned seat takes no place from the era in which it abandons, keeps its banke
 wins.
 
 Normal victory does not exist under placement: neither the score threshold nor a faction objective ends the game.
-Games end by timeline stabilization after `game.rules.max-eras`, or by timeline collapse. Startup refuses
+The scoring endings are timeline stabilization after `game.rules.max-eras`, or timeline collapse. When everyone else
+has abandoned, the last player standing still wins immediately, and abnormal endings still end the game with no
+winners. Startup refuses
 `game.rules.victory.normal-victory: true` with `game.rules.stabilization.faction-claims: true` when the format is
 `ERA_PLACEMENT`. Objectives stay as progress shown to players, and their reasons still score era points; they no
 longer decide winners.

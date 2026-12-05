@@ -169,7 +169,7 @@ lists its events in the same order. Every active event has required `carryOverSt
 name from that roster. Each `players` entry's `matchPoints` is optional and present only under `ERA_PLACEMENT`:
 the player's cumulative match points, public to every participant (`0/1` before the first era is placed); absent
 under `TOTAL`. `victory` is optional and present when the game's start fact carried it: `standingsFormat` (`TOTAL`
-or `ERA_PLACEMENT`), `placementAwards` (1–4 non-increasing values, `ERA_PLACEMENT` only), `normalVictory`, and a
+or `ERA_PLACEMENT`), `placementAwards` (1–4 non-increasing integer values, `ERA_PLACEMENT` only), `normalVictory`, and a
 nullable `winScoreThreshold` that is `null` when normal victory is off. Every field after `players` except `lastRoundSummary` and `chain` is optional:
 absent means not yet computed by the owner, while an empty array means known-none. Refresh this view after reload or
 a rejected submission and retry at most once against the fresh era/round/deadline coordinates.
