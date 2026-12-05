@@ -21,11 +21,14 @@ Factions are hidden (`null`) until `FactionRevealed` fires at game end.
   "gameId": "uuid",
   "eraNumber": 2,
   "scores": [
-    { "playerId": "uuid", "playerName": "string", "score": 12, "faction": null },
-    { "playerId": "uuid", "playerName": "string", "score": 8,  "faction": null }
+    { "playerId": "uuid", "playerName": "string", "score": 12, "faction": null, "matchPoints": { "numerator": 2, "denominator": 1 } },
+    { "playerId": "uuid", "playerName": "string", "score": 8,  "faction": null, "matchPoints": { "numerator": 1, "denominator": 2 } }
   ]
 }
 ```
+
+`matchPoints` is optional and present only under `ERA_PLACEMENT`: the player's cumulative era-placement match
+points, public to every participant. It is absent under `TOTAL`. Before the first era is placed it is 0/1.
 
 | Error | Code | Condition |
 |---|---|---|
@@ -56,12 +59,22 @@ reason and exposes no per-reason field.
     {
       "eraNumber": 1,
       "deltas": [
-        { "playerId": "uuid", "pointsDelta": 4, "reason": "EVENT_RESOLVED_AS_WRITTEN" }
+        { "playerId": "uuid", "pointsDelta": 4, "reason": "EVENT_RESOLVED_AS_WRITTEN" },
+        { "playerId": "uuid", "pointsDelta": 0, "reason": "CORRUPTED_OPPONENT_CARD", "suppressedBy": "ANNIHILATED_OUTCOME" }
+      ],
+      "standings": [
+        { "playerId": "uuid", "eraScore": 4, "eraAward": { "numerator": 2, "denominator": 1 }, "matchPoints": { "numerator": 2, "denominator": 1 } }
       ]
     }
   ]
 }
 ```
+
+`suppressedBy` is optional and present only on a delta whose `pointsDelta` is 0 because an exclusive credit group
+credited another reason in the same seat-era; it names the reason credited instead, and follows the same entitlement
+as `reason` — omitted whenever `reason` is omitted. `standings` is optional and present only under `ERA_PLACEMENT`:
+one entry per player the game started with, in seat order, each with `playerId`, `eraScore`, `eraAward`, and
+cumulative `matchPoints`. It is absent under `TOTAL`.
 
 | Error | Code | Condition |
 |---|---|---|

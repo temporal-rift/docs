@@ -89,8 +89,14 @@ Full per-player view — no raw probabilities, no other players' factions.
     }
   ],
   "players": [
-    { "playerId": "uuid", "playerName": "Ada", "score": 8, "isConnected": true, "faction": null }
+    { "playerId": "uuid", "playerName": "Ada", "score": 8, "isConnected": true, "faction": null, "matchPoints": { "numerator": 1, "denominator": 2 } }
   ],
+  "victory": {
+    "standingsFormat": "ERA_PLACEMENT",
+    "placementAwards": [2, 1],
+    "normalVictory": false,
+    "winScoreThreshold": null
+  },
   "lastRoundSummary": {
     "roundNumber": 1,
     "actionSummaries": [
@@ -130,6 +136,16 @@ Full per-player view — no raw probabilities, no other players' factions.
       "card": { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II" },
       "targets": { "targetEventId": "uuid", "targetOutcomeId": "uuid" }
     },
+    {
+      "eraNumber": 2,
+      "roundNumber": 2,
+      "window": "ACTION",
+      "status": "ACCEPTED",
+      "choice": "SPECIAL",
+      "specialAction": "ANNIHILATE",
+      "targets": { "targetEventId": "uuid", "targetOutcomeId": "uuid" },
+      "effect": "BLOCKED_BY_CHAIN_PROTECTION"
+    },
     { "eraNumber": 2, "roundNumber": 2, "window": "ACTION", "status": "ACCEPTED", "choice": "PASS" }
   ],
   "mySpecialBudgets": [
@@ -150,7 +166,11 @@ Full per-player view — no raw probabilities, no other players' factions.
 events, carried-over events included. Resolving an event removes it without reordering the rest, and a game always
 lists its events in the same order. Every active event has required `carryOverState`: `FRESH`, `CASCADED`, or
 `STALLED`. `players` is in seat order, the order of the game's starting roster, and `playerName` is the player's
-name from that roster. Every field after `players` except `lastRoundSummary` and `chain` is optional:
+name from that roster. Each `players` entry's `matchPoints` is optional and present only under `ERA_PLACEMENT`:
+the player's cumulative match points, public to every participant (`0/1` before the first era is placed); absent
+under `TOTAL`. `victory` is optional and present when the game's start fact carried it: `standingsFormat` (`TOTAL`
+or `ERA_PLACEMENT`), `placementAwards` (1–4 non-increasing integer values, `ERA_PLACEMENT` only), `normalVictory`, and a
+nullable `winScoreThreshold` that is `null` when normal victory is off. Every field after `players` except `lastRoundSummary` and `chain` is optional:
 absent means not yet computed by the owner, while an empty array means known-none. Refresh this view after reload or
 a rejected submission and retry at most once against the fresh era/round/deadline coordinates.
 
@@ -308,7 +328,9 @@ Round-3 signature is ever included. `signature.sourceOutcomeId` is populated onl
 twice. Each entry names its `window` (`HAND_SELECTION`, `DECLARATION`, `ACTION`, `PARADOX_RESOLUTION`). Action-round
 and paradox-resolution entries also name your `choice` (`CARD`, `SPECIAL`, or `PASS` in a round; `CARD` or `PASS` in
 paradox resolution) with what you played — `card` or `specialAction` — and `targets`, every target it named. A pass
-carries no detail. `mySpecialBudgets` lists remaining per-era and
+carries no detail. `effect` is optional and caller-only: present only on your own `ACTION` entry whose
+`specialAction` is `ANNIHILATE` and whose Annihilate a chain protection blocked (`BLOCKED_BY_CHAIN_PROTECTION`);
+it never appears for any other player. `mySpecialBudgets` lists remaining per-era and
 per-game uses for your own specials, including Seal. Neither field ever carries another player's choices or
 availability.
 
@@ -322,6 +344,8 @@ streak. Every other faction's count is private to you.
 Once `phase` is `GAME_ENDED`, `result` carries the authoritative terminal facts: `endReason`, the `winners` set,
 `finalScores`, and the `revealBoundary` declaring what is now public to participants
 (`FACTIONS_AND_SCORES_PUBLIC`). Per-round private hands and intel stay caller-scoped even after the game ends.
+Each `finalScores` entry carries `playerId` and `score`, plus an optional `matchPoints` present only under
+`ERA_PLACEMENT`: the seat's final cumulative match points.
 
 `endReason` is how the game ended: `WIN_CONDITION_MET`, `TIMELINE_COLLAPSED`, `TIMELINE_STABILIZED`, or, for an
 abnormal ending with no winners, `DECK_EXHAUSTED`, `RESOLUTION_FAILED`, or `ALL_PLAYERS_ABANDONED`. Every winner of a
@@ -356,6 +380,9 @@ token returns `401`.
       "paradoxesCascaded": 0,
       "myHand": [
         { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II", "dealSlot": 1 }
+      ],
+      "standings": [
+        { "playerId": "uuid", "eraScore": 6, "eraAward": { "numerator": 2, "denominator": 1 } }
       ]
     },
     {
@@ -375,6 +402,8 @@ token returns `401`.
 `title`, `winningOutcomeId`, and `winningOutcomeDescription` — in the order the events were revealed.
 `paradoxesCascaded` counts the paradoxes that cascaded in that era. `cascadedEvents` lists the affected events
 (`eventId` plus `title`) in reveal order; it is omitted when `paradoxesCascaded` is `0` and present otherwise.
+Each era's `standings` is optional and present only under `ERA_PLACEMENT`: one entry per seat in seat order, each
+with `playerId`, `eraScore`, and `eraAward` (tied seats share their places' awards).
 
 `myHand` holds the authenticated caller's final five-card hand for that era — the kept selection (or the timer's
 default when the selection window expired), not the seven-card deal pool. It is always present and `[]` when the

@@ -6,7 +6,8 @@ description: "Events tracking the Weavers faction chain mechanic"
 Events produced by `timeline-service` tracking the Weavers faction's chain mechanic. A `THREAD` play names one
 not-yet-resolved current-era outcome as the chain's newest link. That link is **pending** until it resolves: it
 confirms only if its outcome is drawn as the event's winner, otherwise it clears — and if annihilated it first enters
-paradox resolution, where the chain itself is at stake unless Tapestry protected that link.
+paradox resolution, where the chain itself is at stake unless Tapestry protected that link. When
+`game.rules.paradox.chain-conflict` is `false`, no Chain Conflict is raised and the annihilated link clears at once.
 
 ## ChainLinkThreaded 🌐
 
@@ -79,7 +80,8 @@ Emitted when a chain's pending link confirms because its named outcome was drawn
 Emitted when a chain's pending link does not confirm: another outcome wins its event (including after a cleared
 chain-conflict paradox, since an annihilated outcome can't win), its chain-conflict paradox cascades after Tapestry
 protection was consumed against it, Tapestry absorbs an Annihilate against it (only where the absorbing Tapestry rule
-is configured), its event Stalls or cascades, or the game ends with it unconfirmed. The pending link clears without a
+is configured), its linked outcome was annihilated while Chain Conflict detection is off, its event Stalls or
+cascades, or the game ends with it unconfirmed. The pending link clears without a
 chain penalty — chain length is unchanged.
 The Weaver may `THREAD` again only while the chain and game remain active.
 
@@ -87,8 +89,10 @@ The Weaver may `THREAD` again only while the chain and game remain active.
 `RESOLVED_DIFFERENTLY` (another outcome won and the linked outcome was not annihilated), `NO_WINNER` (the event stalled
 or cascaded, or the link expired when its era ended), `CHAIN_CONFLICT_CLEARED` (the linked outcome was annihilated and
 its chain-conflict paradox was cleared, or that paradox cascaded after Tapestry protection was consumed),
-`ANNIHILATE_ABSORBED` and `GAME_ENDED`. Only `RESOLVED_DIFFERENTLY` is a missed Thread (`CHAIN_LINK_MISSED`, −1 by
-default); an annihilated link is never a miss, and an absent cause is not a miss.
+`ANNIHILATE_ABSORBED`, `OUTCOME_ANNIHILATED` (the linked outcome was annihilated while Chain Conflict detection is
+off, so the link cleared at once), and `GAME_ENDED`. Only `RESOLVED_DIFFERENTLY` is a missed Thread
+(`CHAIN_LINK_MISSED`, −1 by default); an annihilated link is never a miss, and `OUTCOME_ANNIHILATED` pays
+`CHAIN_LINK_VOIDED` where void payments are on. An absent cause is not a miss.
 
 ## ChainCompleted 🌐
 
@@ -158,10 +162,20 @@ current era. Delivered only to the acting Weaver.
 ```
 
 Private confirmation that armed Tapestry protection was consumed by an Annihilate against the chain's pending link.
-The chain can no longer break over that link. By default the link stays pending and the era's paradox check still
-raises a chain-conflict paradox for it; if that paradox cascades, only the link clears (`ChainLinkInvalidated`, no
-`ChainBroken`). Where the absorbing Tapestry rule is configured, no paradox is raised and the link clears at once.
-Either way the annihilated outcome can't win. Delivered only to the acting Weaver.
+The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` (the default) still raises a chain-conflict paradox
+for the link when Chain Conflict detection is on, but the chain can no longer break over it — if that paradox cascades, only the link clears
+(`ChainLinkInvalidated`, no `ChainBroken`); `ABSORBS` raises no paradox and the link clears at once; `BLOCKS_ERASURE`
+blocks the erasure itself so the link stays pending and confirms normally if its outcome wins. Either way except
+blocking, the annihilated outcome can't win. Delivered only to the acting Weaver.
+
+How the three protection modes combine with `game.rules.paradox.chain-conflict` (on or off), for an Annihilate on the
+pending link's outcome:
+
+| `tapestry.protection` | `chain-conflict: true` | `chain-conflict: false` |
+|---|---|---|
+| `CONFLICT_STANDS` | Protected: erased, conflict raised, never breaks. Unprotected: erased, conflict raised, may break. | Protected or not: erased, link clears at once. |
+| `ABSORBS` | Protected: erased, link clears at once. Unprotected: conflict, may break. | Protected or not: erased, link clears at once. |
+| `BLOCKS_ERASURE` | Protected: not erased, link stays. Unprotected: conflict, may break. | Protected: not erased, link stays. Unprotected: erased, link clears at once. |
 
 ## ChainBroken 🌐
 
@@ -179,4 +193,5 @@ Either way the annihilated outcome can't win. Delivered only to the acting Weave
 The Weaver loses −3 pts and must start a new chain from scratch. Emitted when a chain's pending link is annihilated,
 no Tapestry protection was consumed against it that era, and the resulting chain-conflict paradox cascades unresolved — the chain's only
 reachable break trigger. The chain transitions to `BROKEN` and its saga ends. Top-level `eraNumber` is the era in
-which the break happened; `paradoxId` correlates to the triggering paradox.
+which the break happened; `paradoxId` correlates to the triggering paradox. When `game.rules.paradox.chain-conflict`
+is `false`, no Chain Conflict is ever raised, an annihilated pending link clears at once, and no chain can break.

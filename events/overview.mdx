@@ -66,3 +66,9 @@ Expose target's Round-3 signature.
 Additive changes — new optional fields — increment `version` and remain backwards compatible. Breaking changes produce a new event type; the old type is deprecated with a sunset date.
 
 Consumers are expected to ignore unknown fields and skip events with unrecognised `version` values with a log entry. This keeps the system forward-compatible without coordinated deploys.
+
+## Shared types
+
+`MatchPoints` is `{ numerator: integer ≥ 0, denominator: integer ≥ 1 }`, always in lowest terms. The denominator
+divides 60, because at most five seats can share integer awards. Equal values have equal fields, so a tie is exact.
+Consumers compare by cross-multiplication and never round; screens show a mixed number with the exact fraction.

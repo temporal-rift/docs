@@ -242,7 +242,8 @@ inverted its target card's effect, or was blocked by a same-round `SEAL` (`tookE
   "targetEventId": "uuid",
   "targetOutcomeId": "uuid",
   "erased": true,
-  "wasLeading": true
+  "wasLeading": true,
+  "blockedByChainProtection": false
 }
 ```
 
@@ -250,7 +251,31 @@ Service-coordination data, not a standalone player notification. Reports what on
 once its round resolved: `erased` is `true` when the target was still in contention, and `wasLeading` is `true` when
 it held the highest probability among the event's remaining outcomes, ties included. Both are judged before that
 round's Annihilates take effect, so submission order within the round changes neither. Scoring credits the
-Annihilate only when both are `true`.
+Annihilate only when both are `true`. `blockedByChainProtection` is optional and absent means `false`; when `true`,
+Tapestry protection on a pending link blocked the Annihilate and `erased` is `false` — today, `erased: false`
+otherwise means only that the target was already annihilated.
+
+## MimicCopyResolved 🔒
+
+```json
+{
+  "gameId": "uuid",
+  "eraNumber": 1,
+  "roundNumber": 2,
+  "mimickingPlayerId": "uuid",
+  "targetEventId": "uuid",
+  "targetOutcomeId": "uuid",
+  "copied": true,
+  "tookEffect": true
+}
+```
+
+Service-to-service resolution fact: it is never delivered to players. Timeline-service publishes one per Mimic that
+was not cancelled, at that round's close, before that era's `EraResolutionCompleted`. `copied` is `true` when
+another player's inward transfer to the named outcome was found to copy in that round; `tookEffect` is `true` when
+the copy moved the named outcome's weight — a copy blocked by a Seal is `false`, and every Mimic with `copied:
+false` has `tookEffect: false`. The payload carries no identity and no card of the copied player. Game-service
+credits the Mimic only when both are `true` and the named outcome won. Only the era scoring reveals the credit.
 
 ## CascadeCarriedForward 🌐
 
@@ -351,3 +376,39 @@ invalidated without penalty; a later bet on the carried event has a new era orig
 `read-service` reshapes this per connected viewer before delivery: an `updates` entry keeps `faction` and
 `reason` only for the session belonging to that entry's `playerId`. Every other session receives the same
 entry with both fields removed — `playerId`, `pointsDelta`, and `newTotal` stay visible to everyone.
+`suppressedBy` follows the same entitlement as `reason`: it is omitted whenever `reason` is omitted, so an
+opponent's entry never discloses the credited reason.
+`reason` stays a string and also documents the four voided-bet reasons: `DECLARED_OUTCOME_VOIDED`,
+`SECRET_OUTCOME_VOIDED`, `WRITTEN_OUTCOME_VOIDED`, and `CHAIN_LINK_VOIDED`, each paid at most once per
+seat and era when the committed outcome is erased.
+
+`suppressedBy` is optional and present only on an entry whose `pointsDelta` is 0 because an exclusive credit
+group credited another reason in the same seat-era. It names the reason credited instead; a repeat of the
+credited reason names itself. It follows the same entitlement as `reason`: it is omitted whenever `reason` is omitted.
+
+## EraStandingsUpdated 🌐
+
+```json
+{
+  "gameId": "uuid",
+  "eraNumber": 1,
+  "standings": [{
+    "playerId": "uuid",
+    "eraScore": 6,
+    "eligible": true,
+    "eraAward": { "numerator": 2, "denominator": 1 },
+    "matchPoints": { "numerator": 2, "denominator": 1 }
+  }]
+}
+```
+
+One era's placement standings. Every field is required; `standings` holds one entry per seat the game started
+with, in seat order. `eraScore` is the points the seat scored in this era; `eligible` is `false` for a seat that
+has abandoned or whose era score is 0 or below, with a zero `eraAward`; `eraAward` is the match points this era
+awarded the seat, with tied seats sharing their places' awards; `matchPoints` is the seat's cumulative sum of era
+awards, this era included.
+
+Published only under `ERA_PLACEMENT`, exactly once per era. It follows that era's `ScoresUpdated` and precedes any
+ending fact of that era (`WinConditionMet`, `TimelineCollapsed`, `TimelineStabilized`, or `GameEndedAbnormally`).
+Match points are `{ numerator, denominator }` in lowest terms; the denominator divides 60. Compare by
+cross-multiplication and never round.
