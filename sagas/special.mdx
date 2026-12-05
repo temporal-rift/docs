@@ -29,7 +29,7 @@ flowchart TD
   E -->|Another outcome wins| G[emit ChainLinkInvalidated — no penalty]
   E -->|Event Stalls or cascades| G
   E -->|Annihilated, Tapestry armed| H[emit ChainProtectionConsumed — chain guarded this era]
-  H -->|BLOCKS_ERASURE| M[link stays pending — wait for next THREAD]
+  H -->|BLOCKS_ERASURE| P[link stays pending — wait for outcome to resolve]
   H -->|ABSORBS| G
   H -->|CONFLICT_STANDS, chain-conflict on| I
   H -->|CONFLICT_STANDS, chain-conflict off| N[emit ChainLinkInvalidated OUTCOME_ANNIHILATED — no penalty]
