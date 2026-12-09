@@ -114,7 +114,7 @@ Participant state that has not arrived defers opening until it is known, so elig
 
 ## Commit a two-slot round plan
 
-This contract applies after rollout to games configured with `actionMode: TWO_SLOT`. Use `POST /api/v2/games/{gameId}/eras/{eraNumber}/rounds/{roundNumber}/plan` to lock a plan containing a caller-generated UUID `planId` and optional `card` and `special` choices. Omit both choices to pass. A pre-round declaration fills the faction slot independently of the card choice.
+This contract applies after rollout to games configured with `actionMode: TWO_SLOT`. Use `POST /api/v1/games/{gameId}/eras/{eraNumber}/rounds/{roundNumber}/plan` to lock a plan containing a caller-generated UUID `planId` and optional `card` and `special` choices. Omit both choices to pass. A pre-round declaration fills the faction slot independently of the card choice.
 
 A successful request returns `202` with the plan ID and `LOCKED` status. Repeating the accepted plan gives the original receipt. Changing the body under that plan ID returns `409`. Invalid slots return an actor-only error without spending either choice. Nullify names an opposing player and the slot to cancel. Grade II names two distinct opponents.
 
