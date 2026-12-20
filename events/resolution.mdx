@@ -57,6 +57,21 @@ Scan is live for the rest of the era: a reveal is published at the close of the 
 subsequent round close, so the values stay current while other players wait for bands. `roundNumber` stamps when the
 values were observed. Scans do not carry into the next era.
 
+## RoundResolutionSettled
+
+Two-slot modes use this service coordination acknowledgement on `timeline.events` after applying the complete frozen round and registering its outcome and reveal facts. Round 2 settlement follows adjusted-band publication. The game service advances only for the expected game, era and round, so a replay cannot open another round.
+
+```json
+{
+  "gameId": "uuid",
+  "eraNumber": 1,
+  "roundNumber": 2,
+  "actionMode": "TWO_SLOT"
+}
+```
+
+All four fields are required. The round number is 1–3. The message carries no player choices, targets, weights or cancellation identities, and is keyed by game ID. This is a coordination fact for services.
+
 ## AdjustedBandsPublished 🌐
 
 ```json
