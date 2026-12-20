@@ -313,7 +313,7 @@ closing the round early; everyone else sees only the same neutral skip a timer e
 
 `RoundResolutionRequested` carries a complete frozen round per game, era and round on the restricted `game.round-resolution` topic. The input includes the active players' locked plans, any declarations, and the final cancellation targets by player and slot. The timeline service consumes this handoff. Round readiness and public summaries omit the frozen plans.
 
-`RoundActionModeSelected` publishes the mode pinned at game creation. `ActorRoundPlanLocked` is addressed only to the player who committed. `RoundParticipantReady` exposes the round coordinates and player ID without choices or targets. Both are published on `game.events`. These events apply once the two-slot mode is enabled.
+`RoundActionModeSelected` publishes the mode pinned at game creation. `ActorRoundPlanLocked` is addressed only to the player who committed. `RoundParticipantReady` exposes the round coordinates and player ID without choices or targets. All three are published on `game.events`. The mode is published for every newly created game, and the locked-plan and readiness facts apply to two-slot games.
 
 ## ActionRoundClosed 🌐
 
