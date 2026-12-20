@@ -23,6 +23,16 @@ flowchart TD
   G --> H[emit RoundSummaryPublished]
 ```
 
+## Two-slot round mode
+
+A game pins its action mode at creation. `SINGLE_SLOT` is the default. In `TWO_SLOT`, the card and faction special are optional choices in one private round plan. A Round 1 declaration occupies the special slot while its card slot remains open.
+
+The round row lock serializes plan acceptance and timer closure. Validation failure reserves neither choice. The first accepted plan locks both slots and its stored receipt remains available after closure. At the deadline the server retains accepted choices and declarations, filling uncommitted slots with passes.
+
+The aggregate freezes the complete round and computes all slot cancellations together, including mutually cancelled Nullify cards. It registers `RoundResolutionRequested` on the restricted `game.round-resolution` topic in the closure transaction. Other players receive one `RoundParticipantReady` per committed actor and the audience-safe public summary when the round closes.
+
+Two-slot progression waits for timeline's `RoundResolutionSettled` acknowledgement, which is tracked in [apis#262](https://github.com/temporal-rift/apis/issues/262). Round 3 also waits for authoritative bands. Public `ActionRoundClosed` only reports closure. The selected mode remains gated until the settlement contract and consuming services are ready.
+
 ## Special availability at round open
 
 In the same transaction that opens the round, before it accepts a submission, the saga publishes one private
@@ -35,7 +45,7 @@ jammed them.
 
 ## After the round closes
 
-`ActionRoundSaga`'s own job ends at `RoundSummaryPublished`. Separately, `timeline-service` consumes
+In single-slot games, `ActionRoundSaga` ends at `RoundSummaryPublished`. Separately, `timeline-service` consumes
 `ActionRoundClosed` to replay that round's card effects (see [ResolutionSaga](/sagas/resolution)), and for every
 player with a live Scan entitlement this era, publishes `ProbabilityStateRevealed` — re-sent each round until the
 era ends. That reveal never names the player who triggered it.
