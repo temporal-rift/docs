@@ -12,6 +12,10 @@ delivery for every game.
 | Topic | Producer | Consumers | Partition key |
 |---|---|---|---|
 | `game.events` | game-service | timeline-service, read-service | `gameId` |
+| `game.actor-round-plans` | game-service | read-service only | `gameId` |
+| `game.actor-round-plans.dlq` | read-service | — | `gameId` |
+| `game.round-resolution` | game-service | timeline-service only | `gameId` |
+| `game.round-resolution.dlq` | timeline-service | — | `gameId` |
 | `timeline.events` | timeline-service | game-service, read-service | `gameId` |
 | `game.commands` | *(no in-workspace producer)* | game-service (`PlayerReconnectKafkaConsumer`) | `lobbyId` or `gameId` |
 | `game.events.dlq` | read-service (dead-letter target for its `game.events` consumers after retries are exhausted); `timeline-service` migration pending (temporal-rift/timeline-service#99) | — | `gameId` |
@@ -21,7 +25,7 @@ delivery for every game.
 There is one dead-letter topic per source topic, not one shared dead-letter topic, so a parked record keeps the same
 partition number as its source and can be replayed in order. All six topics are created with three partitions and
 an explicit `retention.ms`, set by `infrastructure`'s `kafka-topics` Compose job, which runs
-`provision-kafka-topics.sh`: 7 days for `game.events`/`timeline.events`, 1 day for `game.commands`, and 30 days for
+`provision-kafka-topics.sh`: 7 days for `game.events`, `timeline.events`, `game.actor-round-plans`, and `game.round-resolution`, 1 day for `game.commands`, and 30 days for
 every `.dlq` topic.
 
 <Note>
