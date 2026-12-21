@@ -236,6 +236,23 @@ the era and round now open. At the start of a round it can therefore be absent f
 arrives. The caller is also notified of the report over the WebSocket, but the notification and the projection are
 consumed independently, so a refetch it triggers can still find the field absent; retry shortly.
 
+### Two-slot action rounds
+
+`actionMode` identifies the game's pinned action rules. An absent value means legacy `SINGLE_SLOT` rules.
+During an open `TWO_SLOT` action round, `myRoundPlan` contains the authenticated participant's slot availability.
+`cardAvailable` reflects the current playable hand, and `specialAvailable` reflects the current private special report,
+including Jam and a fixed Round 1 Activist declaration. The declaration, when present, occupies the special slot.
+Both flags become false when the participant commits, even if a private receipt is still in transit.
+
+The accepted plan's `planId`, optional `card`, optional `special`, and optional `declaration` are recovered from the
+actor-private receipt. A committed pass has a plan ID and empty card and special choices, and can retain a fixed
+declaration. The round deadline is the authoritative
+`deadlines.actionRoundExpiresAt`. `readyPlayerIds` contains only the publicly committed participant IDs, independent
+of whether the receipt has reached the projection; card-only, special-only, combined plans, and passes have the same
+public readiness. If readiness arrives before the receipt, a reconnecting actor may need to refetch briefly to recover
+its choices. Other participants can never recover those choices through this endpoint. Closing the round removes the
+open plan and readiness from the view. Legacy rounds continue to use `phaseContext.actionRoundProgress`.
+
 ### Revealed intel
 
 `myRevealedIntel` is always present. It holds what you have bought with Information cards **this era**, is `[]` when
@@ -294,8 +311,9 @@ are the same for every player and never include probabilities or anyone's choice
 ```
 
 `phaseContext` also shows progress for the open window, identically for every player. `actionRoundProgress` is
-present while an action round is open; `paradoxResolutionProgress` and `affectedEventIds` (the events you may target
-with a resolution card) while `paradoxOpen` is true. Progress carries `submittedCount`, `totalPlayers`, and
+present while a legacy single-slot action round is open; `paradoxResolutionProgress` and `affectedEventIds`
+(the events you may target with a resolution card) while `paradoxOpen` is true. Progress carries `submittedCount`,
+`totalPlayers`, and
 `pendingPlayerIds` (in seat order) — who has submitted or passed, never what anyone chose.
 
 While a paradox-resolution phase is open and you have neither submitted nor passed, `myEligibleResolutionCards` lists
