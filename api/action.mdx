@@ -114,6 +114,17 @@ Participant state that has not arrived defers opening until it is known, so elig
 
 ## Commit a two-slot round plan
 
+In objective mode, the `special` object for `FORESIGHT` also requires a known `foresightMode`:
+
+| Mode | Window | Targets |
+| --- | --- | --- |
+| `WRITE_AND_PREVIEW` | Round 1, Eras 1–4 | Current `targetEventId` and `targetOutcomeId` |
+| `WRITE` | Rounds 1–2 | Current `targetEventId` and `targetOutcomeId`; no preview |
+| `PREVIEW_ONLY` | Round 1, Eras 1–4 | None |
+| `RESERVE` | Round 2, Eras 1–4, after a delivered Round 1 preview | `reservation: {catalogEventId, outcomeIndex}` only |
+
+The reservation holds a catalog UUID and an integer outcome index (0–2). It commits privately for the next fresh reveal without changing the deck. Other modes omit `reservation`; no Foresight mode supplies a player target. The server validates the chosen mode, coordinate, round, era, and delivered-preview and writing allowances. Other specials and legacy plans omit both new fields. All accepted intent survives an identical retry and remains private to the actor and entitled services.
+
 This contract applies after rollout to games configured with `actionMode: TWO_SLOT`. Use `POST /api/v1/games/{gameId}/eras/{eraNumber}/rounds/{roundNumber}/plan` to lock a plan containing a caller-generated UUID `planId` and optional `card` and `special` choices. Omit both choices to pass. A pre-round declaration fills the faction slot independently of the card choice.
 
 A successful request returns `202` with the plan ID and `LOCKED` status. Repeating the accepted plan gives the original receipt, including after closure. Changing the body under that plan ID, submitting another plan for the same round, or submitting at or after the deadline returns `409`. Invalid slots return an actor-only error without spending either choice. Nullify names an opposing player and the slot to cancel. Grade II names two distinct opponents.
