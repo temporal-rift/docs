@@ -6,6 +6,27 @@ description: "Events exchanged during outcome and paradox resolution"
 Resolution lifecycle events are produced by `timeline-service`. Player paradox submissions and scoring updates
 are published by `game-service` on `game.events`. Probability bands are published only by timeline-service.
 
+## Objective mode opening and commitments
+
+Timeline publishes immutable snapshots on `timeline.events` keyed by `gameId`.
+Consumers discard stale or incomplete coordinates and deduplicate retries.
+
+- **EraOpeningPublished** gives every player the same reference for `gameId` and `eraNumber`.
+  After restoration and automatic re-erasure, publish once before Momentum, declarations, hand decisions
+  or action availability. Each entry in `events` gives an `eventId` in reveal order and all `outcomes` in declared
+  order. Each outcome has `outcomeId`, `weight` (0–90) and `eligible`. Weights sum to 100 per event.
+- **ForesightReservationChanged** is private to `playerId`. An effective Round 2 reserve records
+  `reservedEra`, `catalogEventId`, zero-based `outcomeIndex` and status `RESERVED`. Cancellation creates nothing.
+  Only the next fresh reveal can produce `ACTIVATED` with both `boundEventId` and `boundOutcomeId`.
+  A missing or mismatched reveal produces `EXPIRED` without either ID. Retries preserve the binding.
+- **ForesightWritingStateChanged** privately identifies the player's `eventId` and `outcomeId`.
+  Emit `ACTIVE` on effective writing or activation and `VOIDED` on loss before the next eligibility or round barrier.
+  Publish activation and its writing before the opening so the new era's allowance reflects that commitment.
+- **WeaverConnectionStatePublished** appears at opening for an established lineage and after public anchor,
+  movement or confirmation changes. It includes `playerId`, ordered `confirmedHistory` and `activeLinks`
+  with event, outcome and era, zero or two `successorThemes`, unique `openingMatchingEventIds` and an optional
+  `pendingLink` with event and outcome IDs. Never reveal a hidden Weaver through an empty snapshot.
+
 ## ResolutionStarted 🌐
 
 ```json
@@ -348,6 +369,13 @@ behaviour. Because the list travels in the same message as the outcome, a redeli
 
 ## EraResolutionCompleted 🔒
 
+The objective-mode barrier includes `objectiveEvaluations` with one entry per committed player.
+An empty array means no commitments. Legacy games omit the field. Each entry identifies `playerId`,
+`eventId`, optional `targetOutcomeId`, `qualified` and `reason`. Only a clean `OUTCOME_APPLIED` can qualify.
+Only that player may see their result. Keep replay traces and hypothetical weights out of the response.
+`AnnihilationResolved.wasSoleLeading` checks for a unique positive eligible leader immediately before erasure.
+The existing `wasLeading` still includes ties.
+
 This is service-coordination data, not a standalone player notification. Timeline emits it exactly once after all
 resolvable `OutcomeApplied` and `ParadoxCascaded` facts for the era. A `STALL` card places its selected event in the
 barrier as `STALLED`; it emits neither an outcome fact nor a paradox fact. A paradox-resolution timeout instead
@@ -371,6 +399,13 @@ era collapses the timeline, carries both `CASCADED` and `STALLED` entries into t
 collapse accounting. Scoring finishes either non-applied state without waiting for an outcome that cannot arrive.
 `STALLED` expires origin-era Activist and Prophet predictions without a score. A matching pending Weaver Thread is
 invalidated without penalty; a later bet on the carried event has a new era origin.
+
+## ObjectiveMarksBanked 🌐
+
+Scoring banks once per game and era after the complete objective settlement. On `game.events`,
+`ObjectiveMarksBanked` carries `gameId`, `eraNumber` and `marks` in original seat order, including abandoned seats.
+Each public row contains only `playerId`, `delta` (0 or 1) and `total` (0–5). Replace totals on retry.
+Discard incomplete or stale snapshots.
 
 ## ScoresUpdated 📢
 
