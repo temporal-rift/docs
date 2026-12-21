@@ -174,10 +174,8 @@ nullable `winScoreThreshold` that is `null` when normal victory is off. Every fi
 absent means not yet computed by the owner, while an empty array means known-none. Refresh this view after reload or
 a rejected submission and retry at most once against the fresh era/round/deadline coordinates.
 
-Each active event outcome carries `initialProbability`, the event card's printed starting weight. It is public card
-data: a fresh event starts the era at it. Active events never expose live outcome weights, including a carried event's
-retained state. Exact values appear only in the authenticated player's own `myRevealedIntel` after Scan;
-`publicBands` remains the shared probability view.
+Each active event outcome carries `initialProbability`, the card's printed starting weight.
+After opening, players share `publicBands` and receive their own exact Scan results in `myRevealedIntel`.
 
 <Note title="Faction visibility">
 `faction` on other players is `null` until `FactionRevealed` fires at game end. Your own faction is always visible in `myFaction`.
@@ -193,6 +191,28 @@ It never identifies which player owns or broke the chain, before or after `Facti
 cascaded — `[]` while none has — identically to every player, so a seat can tell how close the timeline is to
 collapse and that Threading an already-linked event is wasted.
 </Note>
+
+### Objective marks and opening state
+
+In objective mode, `objectiveMarkRules` fixes `maxEras` at 5 and `maxMarksPerEra` at 1.
+Read public totals from `players[].objectiveMarks` and your total from `myObjectiveMarks`.
+The final result includes `objectiveMarks` on each final score. Each banked history era includes
+`objectiveMarks` in original seat order, with `playerId`, `delta` and `total` for each seat.
+Legacy scores, placement and objective progress keep their own meanings.
+
+Use `openingWeight` and `openingEligible` on each outcome for the public opening.
+For example, a card printed as 50/30/20 can reopen at 0/65/35 with the first outcome ineligible.
+`initialProbability` still reports the printed value. Later shifts never update the opening.
+Active events include `theme` and two distinct `successorThemes`. A public declaration gives
+`openingWeight` and the minimum final weight, `qualifyingWeight`. Once a Weaver establishes a public link,
+`weaverConnection` shows their confirmation history, active links, successor themes, frozen opening matches
+and any pending link.
+
+Your `myObjectiveEvaluations` entries include the era, your player ID, event ID, optional target outcome ID,
+qualification and reason. You never receive another player's evaluation. Check `mySpecialAvailability[].foresightModes`
+for your options. Your locked special preserves `foresightMode` and, for RESERVE, the `reservation` catalog coordinate.
+`myForesightReservation` recovers the private reservation status and binding. Only an active writing appears in
+`myWriting` as `eventId` and `outcomeId`. Fields appear when their source exists. Known empty private lists use `[]`.
 
 ### Hand fields
 

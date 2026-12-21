@@ -7,6 +7,14 @@ description: "Score query endpoints served by game-service"
 Score querying endpoints served by `game-service`. Both endpoints require authenticated game participation. A
 nonparticipant receives the same `404-01` response as an unknown game, without receiving game data.
 
+## Objective marks
+
+In objective mode each current score includes `objectiveMarks` (0–5). The history response adds
+`objectiveMarkHistory`, one snapshot per banked era in order. Each snapshot contains `eraNumber` (1–5)
+and `marks` in original seat order. Each row gives `playerId`, `delta` (0 or 1) and the cumulative `total` (0–5).
+Use the total directly even on retry. For example, receiving totals of 2 and 1 twice leaves the standings at 2 and 1.
+These public rows reveal no targets or reasons. Legacy points and placement fields retain their meaning.
+
 ## Get current scores
 
 ```http
