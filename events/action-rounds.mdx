@@ -47,6 +47,8 @@ or both of `RALLY` and `MOMENTUM`; it is a server-calculated offer and must neve
 
 ## SpecialActionAvailabilityReported 🔒
 
+In objective mode, each report may include non-null `foresightModes`, listing the actor's publicly valid Foresight modes (`WRITE_AND_PREVIEW`, `WRITE`, `PREVIEW_ONLY`, `RESERVE`). An empty array indicates none. It exposes no private target, preview contents or other player's intent. Older reports omit the field.
+
 ```json
 {
   "gameId": "uuid",
@@ -217,6 +219,8 @@ event carries into the next era through Stall or a paradox cascade.
 
 ## ActivistDeclarationRecorded 🌐
 
+In objective mode the recorded public campaign also includes `openingWeight` and `qualifyingWeight` (integers 0–90). The former is its public opening reference, the latter its minimum final weight for qualification. Legacy campaigns omit these fields.
+
 ```json
 {
   "gameId": "uuid",
@@ -311,9 +315,11 @@ closing the round early; everyone else sees only the same neutral skip a timer e
 
 ## Two-slot round events
 
+Objective-mode Foresight preserves `foresightMode` and, for `RESERVE`, the catalog `reservation` with its zero-based outcome index in the actor-private receipt on `game.actor-round-plans` and the complete frozen handoff on `game.round-resolution`. Current writing modes carry current event/outcome IDs; preview-only and reservation have no game-instance targets. Frozen plans and cancelled slots are immutable on retry, including expired and empty slots. Readiness and public summaries omit private intent and targets.
+
 `RoundResolutionRequested` carries a complete frozen round per game, era and round on the restricted `game.round-resolution` topic. The input includes the active players' locked plans, any declarations, and the final cancellation targets by player and slot. The timeline service consumes this handoff. Round readiness and public summaries omit the frozen plans.
 
-`RoundActionModeSelected` publishes the mode pinned at game creation. `ActorRoundPlanLocked` is addressed only to the player who committed. `RoundParticipantReady` exposes the round coordinates and player ID without choices or targets. All three are published on `game.events`. The mode is published for every newly created game, and the locked-plan and readiness facts apply to two-slot games.
+`RoundActionModeSelected` publishes the mode pinned at game creation. `ActorRoundPlanLocked` is sent on the restricted `game.actor-round-plans` topic and addressed only to the player who committed. `RoundParticipantReady` exposes the round coordinates and player ID without choices or targets. Readiness and mode selection are published on `game.events`. The mode is published for every newly created game, and the locked-plan and readiness facts apply to two-slot games.
 
 ## ActionRoundClosed 🌐
 

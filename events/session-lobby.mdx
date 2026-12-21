@@ -60,6 +60,8 @@ Produced once per player. The `notification` module delivers each copy only to t
 
 ## GameStarted 🌐
 
+The optional `objectiveMarkRules` object selects objective mode for the game's lifetime. In this mode it contains both `maxEras: 5` and `maxMarksPerEra: 1`. Its absence preserves the legacy victory contract.
+
 ```json
 {
   "gameId": "uuid",
@@ -128,6 +130,8 @@ contenders. One eligible contender wins with `LAST_PLAYER_STANDING`; zero conten
 either a paradox cascade or a stall.
 
 ## EventsDrawn 🌐
+
+Objective-mode reveals include `catalogEventId` (UUID), `theme`, `successorThemes` (exactly two distinct themes different from the event's own theme), and each outcome's immutable `catalogOutcomeIndex` (0–2). The six themes are `POLITICS`, `CONFLICT`, `INFRASTRUCTURE`, `KNOWLEDGE`, `ANOMALY`, and `SURVIVAL`. These identities and printed themes are public for revealed current events, including carry. Carried events retain their existing instance IDs and printed starting weights. A previous private reservation binds only against a fresh event with matching catalog ID and outcome index; a missing fresh match expires privately.
 
 ```json
 {
@@ -200,6 +204,8 @@ The selected cards become the player's action hand. `selectionOrigin` is `PLAYER
 never ranks cards or favors a deal slot, category, or grade.
 
 ## ForesightRevealed 🔒
+
+The preview's outcome list is in immutable zero-based catalog order. Objective-mode outcomes also carry `catalogOutcomeIndex` (0–2), matching that order. This coordinate may be reserved in the next round without exposing the preview or changing the deck.
 
 ```json
 {
