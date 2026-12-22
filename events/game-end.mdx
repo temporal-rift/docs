@@ -55,7 +55,11 @@ cumulative match points instead.
 
 ## TimelineStabilized 🌐
 
-Emitted when 5 eras complete with no winner.
+In objective mode, compare banked totals after Era 5 among players who have not abandoned.
+A 3–2 lead followed by gains of 0 and 1 produces two winners at 3–3. The same gains from 4–1
+produce a sole winner at 4–2. A cascade threshold never ends an objective game early.
+
+In legacy games this event follows the final era when no earlier victory condition applies.
 
 ```json
 {

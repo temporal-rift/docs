@@ -4,6 +4,19 @@ description: "Per-faction scoring triggers and special ending outcomes"
 ---
 
 
+## Five-era objective games
+
+When `GameStarted` includes `objectiveMarkRules`, each player can earn one mark per era.
+The relevant event must reach its normal draw that era. For example, an Eraser can remove a
+leading outcome and still earn nothing if the event later stalls. The removal stands.
+
+Banked marks never decrease. Neither placement awards nor early faction victories apply.
+After Era 5 the highest total among remaining players wins, with a shared win for every tie
+at the top. Abandoned seats keep their totals but cannot score again or win. If only one
+player remains, that player wins. If everyone abandons, there is no winner.
+
+## Legacy scoring
+
 All values are provisional — balance is determined through playtesting. The table shows the default values from the
 complete `game.rules.scoring.score-deltas` configuration. Deployments can override those values; score history retains
 the exact delta applied to each entry.

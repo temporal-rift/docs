@@ -15,6 +15,10 @@ and `marks` in original seat order. Each row gives `playerId`, `delta` (0 or 1) 
 Use the total directly even on retry. For example, receiving totals of 2 and 1 twice leaves the standings at 2 and 1.
 These public rows reveal no targets or reasons. Legacy points and placement fields retain their meaning.
 
+Before the first settlement each seat has zero marks and `objectiveMarkHistory` is empty.
+An abandoned seat retains its total and receives zero in later eras. In this mode `score` stays
+zero, `history` is empty and no placement points are awarded.
+
 ## Get current scores
 
 ```http
