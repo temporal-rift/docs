@@ -6,12 +6,36 @@ description: "Card effect ordering, paradox detection, and score calculation"
 **Trigger:** `ResolutionStarted` (fired by game-service after round 3 closes)  
 **Service:** `timeline-service`
 
-Card effects are applied per round, not when `ResolutionStarted` arrives: each round's `ActionRoundClosed` replays
-that round's card effects against the `FutureEvent` aggregates in the fixed priority order below. By the time
-`ResolutionStarted` fires, all three rounds' effects are already applied — this saga only determines the winning
-outcome from that final probability state and detects paradoxes.
+Timeline applies effects once per round. If `ResolutionStarted` arrives early in a two-slot game,
+timeline waits for the final round to settle before it detects paradoxes and draws outcomes.
+
+## Objective mode resolution
+
+In games pinned to objective marks, timeline publishes `EraOpeningPublished` once after restoring
+the selected carry and applying its pending re-erasure. Game uses this snapshot before hand selection
+and declarations. The restricted frozen plan and public round close must both arrive before settlement.
+The previous round must have settled, and Round 3 also follows the Round 2 band publication.
+
+After slot cancellation, resolve Momentum, Seal, Tapestry, writing and Fulfillment arming. Take the
+rank snapshot before Round 2 Annihilate. Check bounds before consuming a guard. A sealed survivor
+keeps its weight, so removing 50 from 50/45/5 with the 5 sealed would force 95 onto the other survivor.
+Reject that attempt privately and refund the era use while leaving the plan locked.
+
+Register Cascade for an erased outcome. Keep an erased pending anchor through Reweave and Thread,
+then clear it if it still points at the removal. Apply simultaneous shifts to the submitted coordinates
+before Stall. Stall is legal only in Rounds 1 and 2 before Era 5 and cannot share a plan with Annihilate.
+
+After Round 3 shifts and Fulfillment, a recorded Collide pair tied for the positive eligible lead opens
+Dead Heat. Apply reactive Push and Suppress together, apply any remaining guard, then check again.
+A broken tie permits a normal draw. A persistent tie needs at least one Stabilize and at least as many
+Stabilizes as Detonates. An event without drawable weight cascades regardless of support.
+
+Report each event once in reveal order. Stalled and cascaded events skip the draw. Only the event
+selected by game can return. Its era effects reset and an automatic re-erasure earns no removal credit.
 
 ## Steps
+
+The following flow describes legacy resolution.
 
 ```mermaid
 flowchart TD

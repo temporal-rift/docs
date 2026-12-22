@@ -15,6 +15,8 @@ Consumers discard stale or incomplete coordinates and deduplicate retries.
   After restoration and automatic re-erasure, publish once before Momentum, declarations, hand decisions
   or action availability. Each entry in `events` gives an `eventId` in reveal order and all `outcomes` in declared
   order. Each outcome has `outcomeId`, `weight` (0–90) and `eligible`. Weights sum to 100 per event.
+  A carry with live weights 0/65/35 retains those weights even if its printed values differ.
+  Automatic re-erasure makes the zero branch ineligible. A repeated reveal cannot replace this snapshot.
 - **ForesightReservationChanged** is private to `playerId`. An effective Round 2 reserve records
   `reservedEra`, `catalogEventId`, zero-based `outcomeIndex` and status `RESERVED`. Cancellation creates nothing.
   Only the next fresh reveal can produce `ACTIVATED` with both `boundEventId` and `boundOutcomeId`.
