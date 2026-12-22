@@ -3,6 +3,9 @@ title: "Weaver Chain Events"
 description: "Events tracking the Weavers faction chain mechanic"
 ---
 
+In objective games, follow [WeaverConnectionStatePublished](/events/resolution#objective-mode-opening-and-commitments).
+The following events describe legacy chains.
+
 Events produced by `timeline-service` tracking the Weavers faction's chain mechanic. A `THREAD` play names one
 not-yet-resolved current-era outcome as the chain's newest link. That link is **pending** until it resolves: it
 confirms only if its outcome is drawn as the event's winner, otherwise it clears — and if annihilated it first enters
