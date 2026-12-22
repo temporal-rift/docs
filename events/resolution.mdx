@@ -23,9 +23,14 @@ Consumers discard stale or incomplete coordinates and deduplicate retries.
   `reservedEra`, `catalogEventId`, zero-based `outcomeIndex` and status `RESERVED`. Cancellation creates nothing.
   Only the next fresh reveal can produce `ACTIVATED` with both `boundEventId` and `boundOutcomeId`.
   A missing or mismatched reveal produces `EXPIRED` without either ID. Retries preserve the binding.
+  The catalog index is the printed outcome position and a carried instance cannot activate a reservation.
+  The final era allows activation from the preceding era.
 - **ForesightWritingStateChanged** privately identifies the player's `eventId` and `outcomeId`.
   Emit `ACTIVE` on effective writing or activation and `VOIDED` on loss before the next eligibility or round barrier.
   Publish activation and its writing before the opening so the new era's allowance reflects that commitment.
+  `WRITE` and `WRITE_AND_PREVIEW` may establish a current writing. `PREVIEW_ONLY` and `RESERVE`
+  preserve any established writing. The Prophet's evaluation uses the eligible leader or tied leader
+  immediately before the normal draw. `TARGET_REMOVED` and `NOT_CLEAN` are private failures.
 - **WeaverConnectionStatePublished** appears at opening for an established lineage and after public anchor,
   movement or confirmation changes. It includes `playerId`, ordered `confirmedHistory` and `activeLinks`
   with event, outcome and era, zero or two `successorThemes`, unique `openingMatchingEventIds` and an optional
