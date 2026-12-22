@@ -198,7 +198,12 @@ In objective mode, `objectiveMarkRules` fixes `maxEras` at 5 and `maxMarksPerEra
 Read public totals from `players[].objectiveMarks` and your total from `myObjectiveMarks`.
 The final result includes `objectiveMarks` on each final score. Each banked history era includes
 `objectiveMarks` in original seat order, with `playerId`, `delta` and `total` for each seat.
-Legacy scores, placement and objective progress keep their own meanings.
+Use the latest banked totals until the final scores arrive. A repeated snapshot never adds another mark.
+In objective mode, the response omits legacy victory thresholds and faction progress.
+
+If the current reveal and opening have not both arrived, the state endpoint returns HTTP 503.
+Retry the request before offering choices. A carried event can keep its ID across eras, so a previous
+opening cannot fill this gap. Public probability bands become available only after Round 2.
 
 Use `openingWeight` and `openingEligible` on each outcome for the public opening.
 For example, a card printed as 50/30/20 can reopen at 0/65/35 with the first outcome ineligible.
