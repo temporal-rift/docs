@@ -411,6 +411,10 @@ Scoring banks once per game and era after the complete objective settlement. On 
 Each public row contains only `playerId`, `delta` (0 or 1) and `total` (0–5). Replace totals on retry.
 Discard incomplete or stale snapshots.
 
+Only a qualified evaluation on an event that reached `OUTCOME_APPLIED` earns a mark.
+A later stall or cascade voids that opportunity. The snapshot precedes the next era or ending
+and replaces both legacy scoring and placement updates in objective mode.
+
 ## ScoresUpdated 📢
 
 ```json
