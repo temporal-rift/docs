@@ -30,6 +30,11 @@ Consumers discard stale or incomplete coordinates and deduplicate retries.
   movement or confirmation changes. It includes `playerId`, ordered `confirmedHistory` and `activeLinks`
   with event, outcome and era, zero or two `successorThemes`, unique `openingMatchingEventIds` and an optional
   `pendingLink` with event and outcome IDs. Never reveal a hidden Weaver through an empty snapshot.
+  The opening list stays in reveal order for the whole era, including after erasure, movement or confirmation.
+  A snapshot without `pendingLink` clears the previous target. A failed first attempt can clear an already public
+  link but a cancelled first Thread never identifies its player. The snapshot carries no evaluation or live weights.
+  Only the player receives the result from `EraResolutionCompleted.objectiveEvaluations`. A clean leading restart
+  with an available opening match returns `RESTART_INELIGIBLE` even though the new anchor appears in both lists.
 
 ## ResolutionStarted 🌐
 

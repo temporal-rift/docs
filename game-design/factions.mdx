@@ -65,6 +65,25 @@ without it, a faction with a strong repeatable special would rarely need to play
 
 ### 🧵 Weavers
 
+#### Objective marks
+
+Thread one outcome in Round 1 or 2. It confirms if it leads or ties for the lead immediately before a normal
+draw, even if a different outcome wins. Stall and cascade leave your last confirmed anchor intact.
+
+Your first confirmation earns a mark and opens two printed successor themes. At the next opening, check
+fresh and carried events for either theme. Each match needs a live outcome and must be new to the active chain.
+For example, the Northern Trade Pact opens Politics and Survival. Parliament’s Vote and a carried Plague Ship
+can both match. Thread on the ship’s 35% outcome adds five points by default. Push I adds ten more in the same
+round, reaching 50% without opposition. Another player’s matching Rally can boost the Thread once.
+
+Reweave in Round 1 or 2 moves your pending link to a live, unconfirmed target without another boost.
+With two active confirmations you can instead use Tapestry to block the first feasible erasure of the pending
+outcome that era. If the final target is a nonmatch, a leading confirmation starts a new chain. It earns a mark
+only if no match was available at opening, even if opponents later removed every match. You keep your history
+and marks, but need two confirmations in the new chain to use Tapestry again.
+
+#### Legacy chains
+
 | Special      | Effect                                                                      |
 |--------------|-----------------------------------------------------------------------------|
 | **Thread**   | Name a current-era, not-yet-resolved outcome as a pending link; it carries no probability push by default (the configured Thread shift, `game.rules.probability.thread-shift`, is zero), and a Stall clears the link without penalty. Only inside the faction-bet window (up to Round 2 by default): a later attempt is rejected at no cost and your slot stays open. When Chain Conflict detection is off, an annihilated pending link clears at once with cause `OUTCOME_ANNIHILATED` and never breaks the chain |
