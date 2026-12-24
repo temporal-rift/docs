@@ -4,91 +4,50 @@ description: "Score query endpoints served by game-service"
 ---
 
 
-Score querying endpoints served by `game-service`. Both endpoints require authenticated game participation. A
-nonparticipant receives the same `404-01` response as an unknown game, without receiving game data.
+The `scoring-api` 3.0.0 contract requires authenticated game participation. Both routes return
+`404` with code `404-01` for an unknown game or a caller outside the game.
 
-## Objective marks
-
-In objective mode each current score includes `objectiveMarks` (0–5). The history response adds
-`objectiveMarkHistory`, one snapshot per banked era in order. Each snapshot contains `eraNumber` (1–5)
-and `marks` in original seat order. Each row gives `playerId`, `delta` (0 or 1) and the cumulative `total` (0–5).
-Use the total directly even on retry. For example, receiving totals of 2 and 1 twice leaves the standings at 2 and 1.
-These public rows reveal no targets or reasons. Legacy points and placement fields retain their meaning.
-
-Before the first settlement each seat has zero marks and `objectiveMarkHistory` is empty.
-An abandoned seat retains its total and receives zero in later eras. In this mode `score` stays
-zero, `history` is empty and no placement points are awarded.
+Each original seat remains in seat order, including abandoned seats. A player can bank at most
+one mark per era over five eras. Before the first settlement every total is zero and the history
+array is empty. An abandoned seat keeps its total and receives zero in later eras.
 
 ## Get current scores
 
-```http
-GET /api/v1/games/{gameId}/scores
-```
+`GET /api/v1/games/{gameId}/scores`
 
-Factions are hidden (`null`) until `FactionRevealed` fires at game end.
+Every seat has an `objectiveMarks` total from 0 to 5. Omit `faction` until the final reveal.
 
-**Response `200`:**
 ```json
 {
-  "gameId": "uuid",
-  "eraNumber": 2,
+  "gameId": "3777c38a-f95c-4858-8ff0-36038c3ef82b",
+  "eraNumber": 1,
   "scores": [
-    { "playerId": "uuid", "playerName": "string", "score": 12, "faction": null, "matchPoints": { "numerator": 2, "denominator": 1 } },
-    { "playerId": "uuid", "playerName": "string", "score": 8,  "faction": null, "matchPoints": { "numerator": 1, "denominator": 2 } }
+    { "playerId": "8197f984-daa2-4576-83ae-5e76e1433cf1", "playerName": "Ada", "objectiveMarks": 1 },
+    { "playerId": "a91ff7b5-485f-4ecf-9593-4107a879e959", "playerName": "Lin", "objectiveMarks": 0 }
   ]
 }
 ```
 
-`matchPoints` is optional and present only under `ERA_PLACEMENT`: the player's cumulative era-placement match
-points, public to every participant. It is absent under `TOTAL`. Before the first era is placed it is 0/1.
-
-| Error | Code | Condition |
-|---|---|---|
-| `404` | `404-01` | Game not found or requester is not a participant |
-
 ## Get score history
 
-```http
-GET /api/v1/games/{gameId}/scores/history
-```
+`GET /api/v1/games/{gameId}/scores/history`
 
-Participant-scoped era-by-era log of score deltas. Before final faction reveal, a participant sees their own entitled
-reasons; each opponent's rows within an era are combined into a single per-player net entry that retains the summed
-signed delta but carries no `reason` key, so the response neither identifies any reason nor exposes a per-reason
-magnitude, reason count, or ordering for that opponent in that era. After final reveal, permitted detailed reasons may
-be present for every participant, including the reserved era-`0` end-game entry.
+Read `objectiveMarkHistory` in banked era order. Each row gives the era's `delta` (0 or 1)
+and cumulative `total`. Replace the total on retry to avoid counting the same mark twice.
+Neither response includes private commitments, targets or evaluation reasons, even after reveal.
 
-Total scores and per-era net changes stay public before reveal as intended clues for win-condition tracking: when a
-single reason contributes to an opponent's era, the net amount can coincide with that reason's magnitude, but that is
-the same total-score-difference information already visible through current scores — the response still names no
-reason and exposes no per-reason field.
-
-**Response `200`** (caller's own detailed entry; opponent net entries omit `reason`):
 ```json
 {
-  "gameId": "uuid",
-  "history": [
+  "gameId": "3777c38a-f95c-4858-8ff0-36038c3ef82b",
+  "objectiveMarkHistory": [
     {
       "eraNumber": 1,
-      "deltas": [
-        { "playerId": "uuid", "pointsDelta": 4, "reason": "EVENT_RESOLVED_AS_WRITTEN" },
-        { "playerId": "uuid", "pointsDelta": 0, "reason": "CORRUPTED_OPPONENT_CARD", "suppressedBy": "ANNIHILATED_OUTCOME" }
-      ],
-      "standings": [
-        { "playerId": "uuid", "eraScore": 4, "eraAward": { "numerator": 2, "denominator": 1 }, "matchPoints": { "numerator": 2, "denominator": 1 } }
+      "marks": [
+        { "playerId": "8197f984-daa2-4576-83ae-5e76e1433cf1", "delta": 1, "total": 1 },
+        { "playerId": "a91ff7b5-485f-4ecf-9593-4107a879e959", "delta": 0, "total": 0 }
       ]
     }
   ]
 }
 ```
-
-`suppressedBy` is optional and present only on a delta whose `pointsDelta` is 0 because an exclusive credit group
-credited another reason in the same seat-era; it names the reason credited instead, and follows the same entitlement
-as `reason` — omitted whenever `reason` is omitted. `standings` is optional and present only under `ERA_PLACEMENT`:
-one entry per player the game started with, in seat order, each with `playerId`, `eraScore`, `eraAward`, and
-cumulative `matchPoints`. It is absent under `TOTAL`.
-
-| Error | Code | Condition |
-|---|---|---|
-| `404` | `404-01` | Game not found or requester is not a participant |
 
