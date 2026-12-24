@@ -21,7 +21,7 @@ Compose job, which runs `provision-kafka-topics.sh`: 7 days for `game.events`/`t
 `game.commands`, and 30 days for every `.dlq` topic — long enough to investigate a parked poison message.
 
 <Note>
-The transactional outbox is a service-owned database table, read by a relay that publishes directly to the domain topics above. The Modulith services use `event_publication`; timeline-service uses its own outbox. See [Outbox Pattern](/architecture/outbox).
+Each publisher owns its outbox. Game uses Spring Modulith's `event_publication`. Timeline uses Spring Modulith with Namastack JDBC and stores publications in `outbox_record`. Both relays publish directly to the domain topics. See [Outbox Pattern](/architecture/outbox).
 </Note>
 
 ## Partitioned by gameId
