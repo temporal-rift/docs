@@ -11,6 +11,20 @@ timeline waits for the final round to settle before it detects paradoxes and dra
 
 ## Objective mode resolution
 
+Rewrite freezes all eligible outcomes tied for the positive opening lead. The chosen target must start
+below them. From the commitment round onward, Timeline advances a private copy of that event alongside
+the actual board. It keeps submitted choices and excludes only the Revisionist's actual effective
+inward transfers to the target, including Mimic. Each retained shift uses the comparison board's
+weights and bounds. A comparison never spends resources, issues a command or draws a winner.
+
+The target must finish strictly above every reference in the actual game and fail that test on the
+comparison board. Removing the target or any reference voids the comparison. If a collision disappears,
+the comparison skips its reactive decisions. A new unresolved paradox prevents an award.
+
+Both settlement paths check the three locked plans for each participant and include any activated
+writing. A missing, extra or duplicate evaluation stops publication. With no commitments the evaluation
+list is empty. Only the entitled player can see their target and reason. Comparison boards stay internal.
+
 In games pinned to objective marks, timeline publishes `EraOpeningPublished` once after restoring
 the selected carry and applying its pending re-erasure. Game uses this snapshot before hand selection
 and declarations. The restricted frozen plan and public round close must both arrive before settlement.
@@ -115,7 +129,7 @@ The lock clears when the event returns in the next era.
 | 4 | `ANNIHILATE` | Removes outcomes before probability shifts; the erased weight goes to the written outcome first when the default-on rule allows it |
 | 5 | `REWEAVE`, then `THREAD` | Judged against the post-Annihilate outcomes: a Reweave escapes a same-round Annihilate, and a Thread naming an annihilated outcome is rejected |
 | 6 | `CORRUPT` | Inverts other cards before they apply |
-| 7 | `MIMIC` | Picks the strongest inward transfer toward the named outcome (a Push targeting it or a Swing destined for it; largest base magnitude, then lowest player id — never a Suppress or a Swing away from it) and adds an independent copy at its base magnitude to the simultaneous tier |
+| 7 | `MIMIC` | In objective play, rank other players' effective Push and inward Swing cards by the positive gain each would produce alone on the named outcome. Break ties in original seat order. Add the copy to the simultaneous tier. |
 | 8 | `AMPLIFY` | Multiplies the named player's eligible card effect by the strongest multiplier naming it; several never compound |
 | 9 | All remaining cards, including `COLLIDE`, plus `MIMIC` copies and each accepted `THREAD`'s configured shift (zero by default) | Simultaneously |
 
@@ -132,8 +146,11 @@ probabilities; a Round 1
 Redirect applies to a live Push, Suppress, or Swing without carrying an outcome coordinate. After Corrupt establishes
 the shift's effective destination, Redirect advances through the event's displayed outcome order, wrapping around and
 skipping the current destination, annihilated outcomes, and a Swing's source. It preserves Amplify's multiplier and
-lets Rally evaluate the redirected destination. Mimic's copy uses the submitted direct transfer; it never
-inherits Redirect.
+lets Rally evaluate the redirected destination. In objective play, Mimic uses the effective source
+and destination after Corrupt and Redirect. Amplify and Rally affect the original's rank. The copy
+starts at the base magnitude for its effective kind and grade, then receives its own eligible Rally once.
+In points games, Mimic instead ranks submitted inward Push and Swing cards by base magnitude,
+breaking ties by lowest player ID. The independent copy keeps the submitted destination even after Redirect.
 
 Several modifiers naming the same player combine without depending on submission order. Only the largest `AMPLIFY`
 multiplier among them applies; the base magnitude times that multiplier is rounded half-up to a whole point once,
