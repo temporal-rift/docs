@@ -33,8 +33,7 @@ Receive-only per-player stream. All game actions go through REST. On connect the
 | `RoundActionModeSelected` | All players: pinned action mode |
 | `RoundParticipantReady` | All players: round coordinate and ready participant ID only |
 | `ActorRoundPlanLocked` | Nobody directly: the authenticated actor recovers the plan via the participant snapshot or REST |
-| `CardPlayed` | Nobody |
-| `SpecialActionPlayed` | Nobody |
+| `RoundResolutionRequested` | Nobody. Only Timeline receives the frozen plans. |
 | `DeclarationWindowOpened` | All players: declaration-window deadline only |
 | `DeclarationOptionsOffered` | Receiving player only |
 | `ActivistDeclarationRecorded` | All players: declaration mode, event, and outcome |

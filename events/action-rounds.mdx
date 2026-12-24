@@ -71,38 +71,6 @@ entry states whether the special is `available`; `unavailableReason` appears onl
 era, budget, jam and declaration-window rules only; target-dependent and timeline prerequisite checks are not
 represented.
 
-## CardPlayed 🔒
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 1,
-  "roundNumber": 1,
-  "playerId": "uuid",
-  "cardInstanceId": "uuid",
-  "cardType": "SCAN",
-  "grade": "II",
-  "targetEventIds": ["uuid", "uuid"]
-}
-```
-
-Stored in full for resolution. **Never forwarded to other players.**
-
-Except for `DECOY`, exactly one target mode is set: scalar `targetEventId`, list `targetEventIds`, scalar
-`targetPlayerId`, or list `targetPlayerIds`. A `DECOY` carries no target and populates only `disguiseCategory`, the
-category the round summary shows for it; `disguiseCategory` is absent for every other card type. The event list contains
-one to three distinct UUIDs and cannot carry scalar, player, or outcome targets. The player-target list contains
-one to two distinct player UUIDs and cannot carry any other target mode or outcome targets. `NULLIFY` populates the
-player-target list (one entry at grade I, two at grade II); `REDIRECT`, `AMPLIFY`,
-`JAM` and `INTERCEPT` target a scalar player; SCAN uses list mode and other event-targeting cards use scalar mode. The
-producer resolves card type and grade to enforce SCAN's grade-specific list size and current-era membership.
-
-<Note>
-Playing `JAM`, `TRACE`, or `INTERCEPT` is captured in `CardPlayed` like any other card. Jam, Trace, and Intercept have
-dedicated private result contracts below; `read-service` projects those results into `myJammedUntilRound` and
-`myRevealedIntel` for reconnect-safe state.
-</Note>
-
 ## PlayerJammed 🔒
 
 ```json
@@ -163,28 +131,6 @@ card's grade (I = 1, II = 2 — `INTERCEPT` has no grade III), capped by the num
 each entry's `grade` is that sampled card's own grade. It is `[]` when the target hand was empty. The target is never
 told they were intercepted.
 
-## SpecialActionPlayed 🔒
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 1,
-  "roundNumber": 1,
-  "playerId": "uuid",
-  "faction": "ERASERS",
-  "specialAction": "ANNIHILATE",
-  "sourceEventId": null,
-  "sourceOutcomeId": null,
-  "targetEventId": "uuid",
-  "targetOutcomeId": "uuid",
-  "targetPlayerId": null
-}
-```
-
-`targetPlayerId` is non-null for player-targeting specials (`CORRUPT`, `EXPOSE`). `JAM` is a `CardType`, not a
-`SpecialAction`, so it never appears here; `THREAD` is event-targeting, so it uses `targetEventId`/`targetOutcomeId`
-instead — `sourceEventId`/`sourceOutcomeId` stay null for every special.
-
 ## SpecialRejected 🔒
 
 ```json
@@ -233,7 +179,7 @@ In objective mode the recorded public campaign also includes `openingWeight` and
 }
 ```
 
-The public projection of a Rally or Momentum declaration of record. The raw `SpecialActionPlayed` remains private.
+This public projection reports a Rally or Momentum declaration. The player's locked plan remains private.
 The declaration is scoped to its `eraNumber`; a `STALLED` terminal result fails it, and a later declaration on the
 carried event is independent.
 
@@ -274,22 +220,6 @@ exposed Round-1 signature is public.
 Published at Round 3 close only when the target changes to a different qualifying signature. This observation does
 not control or add to the Round-2 reveal score. It never includes the Round-3 signature or its target.
 
-## ActionRoundPassed 🔒
-
-Published after a player explicitly passes in an open action round. Private to that player.
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 1,
-  "roundNumber": 2,
-  "playerId": "uuid"
-}
-```
-
-The payload carries no card, special, or target. A pass uses the player's one action for the round and counts toward
-closing the round early; everyone else sees only the same neutral skip a timer expiry produces.
-
 ## ActionRoundTimerExpired 🌐
 
 ```json
@@ -319,7 +249,7 @@ Objective-mode Foresight preserves `foresightMode` and, for `RESERVE`, the catal
 
 `RoundResolutionRequested` carries a complete frozen round per game, era and round on the restricted `game.round-resolution` topic. The input includes the active players' locked plans, any declarations, and the final cancellation targets by player and slot. The timeline service consumes this handoff. Round readiness and public summaries omit the frozen plans.
 
-`RoundActionModeSelected` publishes the mode pinned at game creation. `ActorRoundPlanLocked` is sent on the restricted `game.actor-round-plans` topic and addressed only to the player who committed. `RoundParticipantReady` exposes the round coordinates and player ID without choices or targets. Readiness and mode selection are published on `game.events`. The mode is published for every newly created game, and the locked-plan and readiness facts apply to two-slot games.
+`ActorRoundPlanLocked` is a private receipt for the committing player on `game.actor-round-plans`. `RoundParticipantReady` on `game.events` exposes only the round coordinates and player ID. Neither event authorizes Timeline to apply effects.
 
 ## ActionRoundClosed 🌐
 

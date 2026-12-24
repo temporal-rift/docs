@@ -6,7 +6,7 @@ description: "WeaverChainSaga and PlayerReconnectSaga"
 
 ## WeaverChainSaga
 
-**Trigger:** `SpecialActionPlayed` where `specialAction = THREAD`, judged when its round closes  
+**Trigger:** An uncancelled `THREAD` special in the frozen plan when its round settles
 **Service:** `timeline-service`
 
 The only saga spanning multiple eras — remains open across era boundaries until completed, broken, or the game
