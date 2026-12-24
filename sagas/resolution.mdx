@@ -115,7 +115,7 @@ The lock clears when the event returns in the next era.
 | 4 | `ANNIHILATE` | Removes outcomes before probability shifts; the erased weight goes to the written outcome first when the default-on rule allows it |
 | 5 | `REWEAVE`, then `THREAD` | Judged against the post-Annihilate outcomes: a Reweave escapes a same-round Annihilate, and a Thread naming an annihilated outcome is rejected |
 | 6 | `CORRUPT` | Inverts other cards before they apply |
-| 7 | `MIMIC` | Picks the strongest inward transfer toward the named outcome (a Push targeting it or a Swing destined for it; largest base magnitude, then lowest player id — never a Suppress or a Swing away from it) and adds an independent copy at its base magnitude to the simultaneous tier |
+| 7 | `MIMIC` | In objective play, rank other players' effective Push and inward Swing cards by the positive gain each would produce alone on the named outcome. Break ties in original seat order. Add the copy to the simultaneous tier. |
 | 8 | `AMPLIFY` | Multiplies the named player's eligible card effect by the strongest multiplier naming it; several never compound |
 | 9 | All remaining cards, including `COLLIDE`, plus `MIMIC` copies and each accepted `THREAD`'s configured shift (zero by default) | Simultaneously |
 
@@ -132,8 +132,9 @@ probabilities; a Round 1
 Redirect applies to a live Push, Suppress, or Swing without carrying an outcome coordinate. After Corrupt establishes
 the shift's effective destination, Redirect advances through the event's displayed outcome order, wrapping around and
 skipping the current destination, annihilated outcomes, and a Swing's source. It preserves Amplify's multiplier and
-lets Rally evaluate the redirected destination. Mimic's copy uses the submitted direct transfer; it never
-inherits Redirect.
+lets Rally evaluate the redirected destination. In objective play, Mimic uses the effective source
+and destination after Corrupt and Redirect. Amplify and Rally affect the original's rank. The copy
+starts at the base magnitude for its effective kind and grade, then receives its own eligible Rally once.
 
 Several modifiers naming the same player combine without depending on submission order. Only the largest `AMPLIFY`
 multiplier among them applies; the base magnitude times that multiplier is rounded half-up to a whole point once,
