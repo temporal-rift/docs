@@ -11,6 +11,20 @@ timeline waits for the final round to settle before it detects paradoxes and dra
 
 ## Objective mode resolution
 
+Rewrite freezes all eligible outcomes tied for the positive opening lead. The chosen target must start
+below them. From the commitment round onward, Timeline advances a private copy of that event alongside
+the actual board. It keeps submitted choices and excludes only the Revisionist's actual effective
+inward transfers to the target, including Mimic. Each retained shift uses the comparison board's
+weights and bounds. A comparison never spends resources, issues a command or draws a winner.
+
+The target must finish strictly above every reference in the actual game and fail that test on the
+comparison board. Removing the target or any reference voids the comparison. If a collision disappears,
+the comparison skips its reactive decisions. A new unresolved paradox prevents an award.
+
+Both settlement paths check the three locked plans for each participant and include any activated
+writing. A missing, extra or duplicate evaluation stops publication. With no commitments the evaluation
+list is empty. Only the entitled player can see their target and reason. Comparison boards stay internal.
+
 In games pinned to objective marks, timeline publishes `EraOpeningPublished` once after restoring
 the selected carry and applying its pending re-erasure. Game uses this snapshot before hand selection
 and declarations. The restricted frozen plan and public round close must both arrive before settlement.

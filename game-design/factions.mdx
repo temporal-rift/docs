@@ -18,7 +18,7 @@ last-player-standing and abnormal endings work as usual — see
 |---------------------|---------------------------------------------------|-------------------------------------------------------------|
 | ⚡ **Erasers**       | Wipe outcomes completely                          | Annihilate 4+ leading outcomes OR reach 20 pts              |
 | 📜 **Prophets**     | Events resolve as written                         | 3+ events resolve as written OR reach 20 pts                |
-| 🔄 **Revisionists** | Secret preferred outcome changes each era         | Secret outcome wins 3+ eras OR reach 20 pts                 |
+| 🔄 **Revisionists** | Secretly back a trailing outcome | Make a decisive contribution that puts it ahead of all opening leaders |
 | 🧵 **Weavers**      | Build causal chains across eras                   | Complete a chain of 4 connected events OR reach 20 pts      |
 | 📣 **Activists**    | Publicly declare an outcome, score when it wins   | Correct declarations in 3+ consecutive eras OR reach 20 pts |
 
@@ -80,9 +80,17 @@ Erasing a written outcome creates no Fate Contradiction in objective games.
 
 | Special     | Effect                                                                      |
 |-------------|-----------------------------------------------------------------------------|
-| **Rewrite** | Commit to a secret preferred outcome — any available outcome. Once per era, and only inside the faction-bet window (up to Round 2 by default; the latest round is configurable): a later attempt is rejected at no cost and your slot stays open. Your first Rewrite of the era is locked and cannot be replaced. It scores when its event resolves with your outcome, costs you points when it resolves with a different one, and does neither if the event stalls or cascades (see [Scoring](/game-design/scoring)). When the matched-target rule is on, a Mimic-linked credit needs a copied transfer that took effect; an erased preferred outcome voids the Rewrite with a `SECRET_OUTCOME_VOIDED` consolation |
+| **Rewrite** | Once per era, secretly back a trailing outcome during the commitment window. To earn a mark it must overtake every original leader before a clean draw. At least one of your effective transfers must help it, and without your transfers it must fall short or tie. The result of the draw does not decide the mark. |
 | **Mimic**   | Name an outcome. In objective play, copy the other player's Push or Swing that would raise it most on its own this round, after modifiers and limits. Ties go to the earlier seat. The copy uses the card grade's base strength and can earn its own Rally boost. A copy with no positive gain gives Trace nothing to reveal. |
 | **Obscure** | Action Rounds 1–2 only. Disguise yourself for the next round: every Intercept on you samples one decoy hand the size of your real hand, holding only cards already revealed this era plus fresh decoys, and a Trace of that round leaves you out, so a Mimic you play that round cannot be traced |
+
+Suppose the opening weights are 50, 35 and 15. You back the second outcome and move 15 from
+the first to the second. The weights become 35, 50 and 15. Without your Swing the original
+leader stays ahead, so you earn a mark if the event resolves cleanly. If your allies alone
+would have put the second outcome ahead, you earn no mark.
+
+An erased target or opening leader voids the comparison. A stall, a cascade or an unresolved
+paradox in the comparison also prevents a mark. Your target and the comparison stay private.
 
 ### 🧵 Weavers
 
