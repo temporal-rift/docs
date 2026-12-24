@@ -54,11 +54,11 @@ The event *type* is the AsyncAPI message identity, not a separate string field.
 | 🔒 | **Private** — delivered only to the target player |
 | 📢 | **Filtered** — delivered to all but with fields redacted per visibility rules |
 
-The `notification` module in `read-service` enforces these rules before forwarding events to WebSocket subscribers. A privacy leak — for example, delivering `CardPlayed` to all players — would expose a player's strategy and break the game.
+The `notification` module in `read-service` enforces these rules before forwarding events to WebSocket subscribers. A privacy leak — for example, delivering `ActorRoundPlanLocked` to all players — would expose a player's strategy and break the game.
 
 `DeclarationWindowOpened`, `ActivistDeclarationRecorded`, `ExposeSignatureRevealed`, and `ExposeBehaviorChanged` are
 deliberately filtered public projections: forward only their documented payloads. `DeclarationOptionsOffered` is
-private to its named recipient. Do not derive a public notification from `SpecialActionPlayed`, and never include an
+private to its named recipient. Do not derive a public notification from `RoundResolutionRequested`, and never include an
 Expose target's Round-3 signature.
 
 ## Schema evolution

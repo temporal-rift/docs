@@ -6,8 +6,9 @@ description: "Card effect ordering, paradox detection, and score calculation"
 **Trigger:** `ResolutionStarted` (fired by game-service after round 3 closes)  
 **Service:** `timeline-service`
 
-Timeline applies effects once per round. If `ResolutionStarted` arrives early in a two-slot game,
-timeline waits for the final round to settle before it detects paradoxes and draws outcomes.
+Timeline waits for both `ActionRoundClosed` and the restricted `RoundResolutionRequested` for the same game, era and round. It settles rounds in order, applying the frozen cancellation decisions. Effects, private reveals and the `RoundResolutionSettled` acknowledgement are recorded in the same transaction. Redelivery with a new message ID cannot repeat settlement.
+
+If `ResolutionStarted` arrives early, Timeline waits for the final round to settle before it detects paradoxes and draws outcomes.
 
 ## Objective mode resolution
 
@@ -65,7 +66,7 @@ The following flow describes legacy resolution.
 
 ```mermaid
 flowchart TD
-  R[Each round's ActionRoundClosed replays that round's card effects — fixed priority order] --> A
+R[Public close and frozen plan settle each round in order] --> A
   A[ResolutionStarted — fired after round 3's effects are already applied] --> B[Determine winning outcome per event from the now-final probability state]
   B --> C[emit ProbabilityStateCalculated 📢]
   C --> D{Terminal path}
