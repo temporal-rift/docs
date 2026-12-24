@@ -25,7 +25,7 @@ an explicit `retention.ms`, set by `infrastructure`'s `kafka-topics` Compose job
 every `.dlq` topic.
 
 <Note>
-There is **no `outbox.events` Kafka topic**. The transactional outbox is the Spring Modulith `event_publication` database table — a background relay reads it and publishes directly to the domain topics above. See [Outbox Pattern](/architecture/outbox).
+Game and Timeline publish directly to their domain topics. Each publisher stores pending events in its own database. See [Outbox Pattern](/architecture/outbox) for delivery and retry behavior.
 </Note>
 
 ## Event envelope
