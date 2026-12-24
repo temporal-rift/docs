@@ -7,6 +7,9 @@ description: "Faction goals, win conditions, and special actions"
 Each game uses exactly as many factions as there are players (3–5), drawn randomly from the roster of 5. Each player is
 assigned exactly one faction secretly at game start. No two players share a faction.
 
+In [five-era objective games](/game-design/scoring#five-era-objective-games), each faction can earn
+one mark per era. A mark never ends the game. After Era 5, the remaining players with the most marks win.
+
 The win conditions below describe `TOTAL` games. Under `ERA_PLACEMENT` normal victory is off: the scoring endings
 are timeline stabilization and timeline collapse, with the highest cumulative match points winning, while the
 last-player-standing and abnormal endings work as usual — see
@@ -18,7 +21,7 @@ last-player-standing and abnormal endings work as usual — see
 |---------------------|---------------------------------------------------|-------------------------------------------------------------|
 | ⚡ **Erasers**       | Wipe outcomes completely                          | Annihilate 4+ leading outcomes OR reach 20 pts              |
 | 📜 **Prophets**     | Events resolve as written                         | 3+ events resolve as written OR reach 20 pts                |
-| 🔄 **Revisionists** | Secretly back a trailing outcome | Make a decisive contribution that puts it ahead of all opening leaders |
+| 🔄 **Revisionists** | Secret preferred outcome changes each era         | Secret outcome wins 3+ eras OR reach 20 pts                 |
 | 🧵 **Weavers**      | Build causal chains across eras                   | Complete a chain of 4 connected events OR reach 20 pts      |
 | 📣 **Activists**    | Publicly declare an outcome, score when it wins   | Correct declarations in 3+ consecutive eras OR reach 20 pts |
 
@@ -80,9 +83,18 @@ Erasing a written outcome creates no Fate Contradiction in objective games.
 
 | Special     | Effect                                                                      |
 |-------------|-----------------------------------------------------------------------------|
-| **Rewrite** | Once per era, secretly back a trailing outcome during the commitment window. To earn a mark it must overtake every original leader before a clean draw. At least one of your effective transfers must help it, and without your transfers it must fall short or tie. The result of the draw does not decide the mark. |
+| **Rewrite** | Lock one secret preference per era during the commitment window. In objective games, choose a trailing outcome (see below). In points games, choose any available outcome. A win scores points, a miss costs points, and a stall or cascade does neither. See [Scoring](/game-design/scoring#legacy-scoring) for voids and bonuses. |
 | **Mimic**   | Name an outcome. In objective play, copy the other player's Push or Swing that would raise it most on its own this round, after modifiers and limits. Ties go to the earlier seat. The copy uses the card grade's base strength and can earn its own Rally boost. A copy with no positive gain gives Trace nothing to reveal. |
 | **Obscure** | Action Rounds 1–2 only. Disguise yourself for the next round: every Intercept on you samples one decoy hand the size of your real hand, holding only cards already revealed this era plus fresh decoys, and a Trace of that round leaves you out, so a Mimic you play that round cannot be traced |
+
+In points games, Mimic copies the other player's strongest submitted Push or inward Swing
+by base magnitude. The lowest player ID breaks ties. Redirect does not move the copy.
+
+#### Objective marks
+
+Your target must overtake every opening leader before a clean draw. At least one of your
+effective transfers must help it, and without those transfers it must fall short or tie.
+The result of the draw does not decide the mark.
 
 Suppose the opening weights are 50, 35 and 15. You back the second outcome and move 15 from
 the first to the second. The weights become 35, 50 and 15. Without your Swing the original
