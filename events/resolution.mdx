@@ -149,9 +149,8 @@ effects; no preview precedes it.
 }
 ```
 
-`type` is `DEAD_HEAT`, `IMPOSSIBLE_ERASURE`, `CHAIN_CONFLICT`, or `FATE_CONTRADICTION` (a written outcome was
-annihilated). `description` names the paradox and its affected
-event and outcomes only; no field carries a probability value.
+Timeline emits `DEAD_HEAT` or `IMPOSSIBLE_ERASURE`. The public description identifies the finding
+without disclosing probability values. See the [paradox rules](/game-design/paradox).
 
 ## ParadoxResolutionPhaseStarted 🌐
 
@@ -240,10 +239,7 @@ weighted draw over its unchanged weights.
   "gameId": "uuid",
   "eraNumber": 1,
   "paradoxId": "11111111-1111-4111-8111-111111111111",
-  "paradoxIds": [
-    "11111111-1111-4111-8111-111111111111",
-    "22222222-2222-4222-8222-222222222222"
-  ],
+  "paradoxIds": ["11111111-1111-4111-8111-111111111111"],
   "affectedEventId": "uuid",
   "carryForwardProbabilityState": [
     { "outcomeId": "uuid", "probability": 50 },
@@ -254,15 +250,13 @@ weighted draw over its unchanged weights.
 }
 ```
 
-One `ParadoxCascaded` is published per affected event, even when several paradox findings remain. `paradoxIds`
-lists every finding still present; `paradoxId` is its first member for consumers of older facts. The array is
-absent on older facts. A finding that clears receives `ParadoxResolved`; a finding first detected during the
-resolution phase is announced by `ParadoxDetected` before it appears in this array. The era terminal barrier
-lists that event once as `CASCADED`.
+Timeline publishes one `ParadoxCascaded` per affected event. `paradoxIds` lists the remaining findings,
+with `paradoxId` equal to its first member. Timeline publishes `ParadoxResolved` for each cleared finding
+and `ParadoxDetected` for a new finding before including it in a cascade. The barrier lists the event
+once as `CASCADED`.
 
-`detonatedByPlayerIds` lists every player, if any, whose `DETONATE` card targeted this event-level cascade —
-empty when none did. Multiple `DETONATE`s on the same event don't stack. This is a fact only; the doubled score
-penalty for every other player and the base penalty for each detonator are applied by scoring, once per cascaded event.
+`detonatedByPlayerIds` lists distinct players who targeted the event with Detonate. An empty list means
+nobody did. A cascade prevents a mark on that event and leaves banked marks intact.
 
 ## CorruptInversionConfirmed 🔒
 
@@ -383,8 +377,8 @@ behaviour. Because the list travels in the same message as the outcome, a redeli
 
 ## EraResolutionCompleted 🔒
 
-The objective-mode barrier includes `objectiveEvaluations` with one entry per committed player.
-An empty array means no commitments. Legacy games omit the field. Each entry identifies `playerId`,
+The barrier includes `objectiveEvaluations` with one entry per committed player.
+An empty array means no commitments. Each entry identifies `playerId`,
 `eventId`, optional `targetOutcomeId`, `qualified` and `reason`. Only a clean `OUTCOME_APPLIED` can qualify.
 Only that player may see their result. Keep replay traces and hypothetical weights out of the response.
 `AnnihilationResolved.wasSoleLeading` checks for a unique positive eligible leader immediately before erasure.
@@ -403,16 +397,16 @@ carried-over events.
   "terminalResolutions": [
     { "eventId": "uuid", "revealIndex": 0, "terminalState": "OUTCOME_APPLIED", "winningOutcomeId": "uuid" },
     { "eventId": "uuid", "revealIndex": 1, "terminalState": "STALLED" }
-  ]
+  ],
+  "objectiveEvaluations": []
 }
 ```
 
-`revealIndex` and array index match the zero-based position in `EventsDrawn.events`; producers and consumers validate
-that every active event appears exactly once in that order. Session uses `CASCADED` entries to decide whether the
-era collapses the timeline, carries both `CASCADED` and `STALLED` entries into the next era, and keeps a stalled event out of
-collapse accounting. Scoring finishes either non-applied state without waiting for an outcome that cannot arrive.
-`STALLED` expires origin-era Activist and Prophet predictions without a score. A matching pending Weaver Thread is
-invalidated without penalty; a later bet on the carried event has a new era origin.
+The zero-based `revealIndex` matches the position in `EventsDrawn.events`. Timeline verifies all three
+settled rounds and records the result before publishing the barrier. A retry after completion uses the
+stored settlement and skips the draw. Before Era 5, Game selects the first `STALLED` or `CASCADED`
+entry in reveal order, if any. Nothing carries over after Era 5.
+Timeline indexes the selected event when it receives the next `EventsDrawn`.
 
 ## ObjectiveMarksBanked 🌐
 

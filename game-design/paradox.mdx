@@ -4,7 +4,7 @@ description: "Paradox types, resolution flow, and cascade rules"
 ---
 
 
-Paradoxes occur when contradictory conditions exist simultaneously on the same event at resolution time.
+Timeline checks the final eligible weights and the current era’s Collide history before drawing an outcome.
 
 ## Paradox types
 
@@ -12,8 +12,6 @@ Paradoxes occur when contradictory conditions exist simultaneously on the same e
 |---|---|---|
 | **Dead Heat** | Two outcomes a Collide equalized this era are still tied for the highest eligible probability | `DEAD_HEAT` |
 | **Impossible Erasure** | Erasure leaves no eligible outcome with any probability, or no eligible outcome at all. Legal play never reaches this: an erasure the other outcomes can't absorb is rejected | `IMPOSSIBLE_ERASURE` |
-| **Chain Conflict** | A Weaver chain's pending link is Annihilated while Chain Conflict detection is on. Cascading breaks the chain unless Tapestry protected that link, in which case only the link clears; clearing the paradox saves the chain but not the link, since the erased outcome can't win. With `game.rules.paradox.chain-conflict: false` no Chain Conflict is ever raised: an annihilated pending link clears at once as `OUTCOME_ANNIHILATED` and no chain can break | `CHAIN_CONFLICT` |
-| **Fate Contradiction** | The outcome a Prophet wrote for the event is Annihilated (in or after the round it was written). Cleared, neither side scores for that event; cascading carries the event into the next era, where both can act on it again | `FATE_CONTRADICTION` |
 
 An ordinary tie is not a paradox. If outcomes tie for the lead without a Collide — after a Suppress, for example — the
 weighted draw makes them equally likely. Erasing the leading outcome is not a paradox either: its probability moves
@@ -28,55 +26,26 @@ an outcome's probability through the era; an effect that would move that weight 
 ```mermaid
 flowchart TD
   A[Paradox detected] --> B[ParadoxResolutionPhaseStarted]
-  B --> C[All players submit one card — No faction specials allowed]
+  B --> C[Players submit a reaction or pass before the deadline]
   C --> D[Apply cards, re-run paradox detection]
   D --> E{Cleared?}
   E -->|Yes| F[ParadoxResolved]
   E -->|No| G[ParadoxCascaded]
-  G --> H{3rd cascade?}
-  H -->|Yes| I[TimelineCollapsed → EndGameSaga]
-  H -->|No| J[Event carries forward to next era — with current probability state]
+  G --> H[Record one CASCADED result for the event]
 ```
 
 ## Cascade rules
 
-If one or more paradox findings remain on an event after the resolution phase, that **event cascades once**:
-- The event produces no outcome for this era
-- Score is zeroed for it this era
-- The event carries forward to the next era with its probability state intact (not reset to its printed starting weights)
+Timeline applies reactive Push and Suppress together and checks the result again. If the tie breaks,
+the event can go to the weighted draw. If the tie persists, at least one player must Stabilize.
+Count distinct players on each side for that event. A tie between Stabilize and Detonate clears the
+paradox. Two Detonates against one Stabilize leave it unresolved. Stabilize cannot create drawable weight.
 
-Each remaining finding is identified in the event's one cascade fact. Cleared findings are recorded separately.
-Every player pays −2 for a cascaded event, and each player who played Detonate on it pays an extra −1. These
-penalties apply once per cascaded event, even if several findings remain.
+At the deadline, Timeline settles the reactions it has received. Each event with a remaining finding
+cascades once. It skips the draw, so its commitments cannot earn a mark. Players keep their banked marks.
+The same scoring rule applies to a stalled event, which skips the paradox phase entirely.
 
-Resolution is a contest of the table. An event's paradoxes clear only when the players who played Stabilize on it
-are at least as many as those who played Detonate on it (a tie clears), and at least one played Stabilize. Otherwise
-the event is judged as if nobody had stabilized it, and it cascades if the paradox still holds. Clearing is free:
-the players a paradox hurts, who are usually the ones who clear it, do not pay for it. Tearing time costs the one who
-tears it. With the contest rule off, a single Stabilize clears and a Detonate doubles everyone else's penalty.
-
-**3 cascaded events → `TimelineCollapsed`**. The era whose cascades raise the global count to three collapses the
-timeline. The players with the highest total score win. With the score tiebreak on, players tied on score are separated by objective progress, and only players still tied share the win; everyone else loses this special ending. Under `ERA_PLACEMENT` the winners are instead the seats with the highest cumulative match points, ties share the win, and the collapse limit stays at 3.
-
-## Weaver switches
-
-Two configuration switches change the Weaver's fate. `game.rules.paradox.chain-conflict` mirrors the Fate
-Contradiction switch: when it is `false`, an annihilated pending link raises no paradox and clears at once with
-`ChainLinkInvalidated.cause` `OUTCOME_ANNIHILATED`. It pays `CHAIN_LINK_VOIDED` where void payments are on, leaves
-the chain with all its confirmed links, and removes that link's Chain Conflict from the cascade count — one fewer
-event toward collapse, with one fewer −2 for every seat and one fewer Detonate opportunity, when no other unresolved
-finding still cascades that event. Nothing replaces the break: `CHAIN_BROKEN` becomes unreachable.
-
-`game.rules.tapestry.protection` takes `CONFLICT_STANDS` (today's default), `ABSORBS` (today's absorbing rule), or
-`BLOCKS_ERASURE` (new). Under `BLOCKS_ERASURE` an Annihilate on a protected pending link has no effect — no erasure,
-no paradox, no Fate Contradiction for a Prophet who wrote that outcome — the link stays pending and the protection
-is consumed. The Annihilate is spent, as with a shift blocked by a Seal. The Weaver learns the protection was
-consumed from `ChainProtectionConsumed`; the Eraser learns only through its own caller-only submission effect.
-
-How they combine, for an Annihilate on the pending link's outcome:
-
-| `tapestry.protection` | `chain-conflict: true` | `chain-conflict: false` |
-|---|---|---|
-| `CONFLICT_STANDS` | Protected: erased, conflict raised, never breaks. Unprotected: erased, conflict raised, may break. | Protected or not: erased, link clears at once. |
-| `ABSORBS` | Protected: erased, link clears at once. Unprotected: conflict, may break. | Protected or not: erased, link clears at once. |
-| `BLOCKS_ERASURE` | Protected: not erased, link stays. Unprotected: conflict, may break. | Protected: not erased, link stays. Unprotected: erased, link clears at once. |
+In eras 1 through 4, Game carries over the first stalled or cascaded event in reveal order, if any.
+For example, if the first event stalls and the second cascades, only the first returns.
+The event keeps its weights. A Collide from the previous era cannot trigger a new Dead Heat on its own.
+Era 5 has no carry-over.
