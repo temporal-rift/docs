@@ -195,20 +195,13 @@ are accepted targets but have no signature to reveal or score. Rejection depends
 
 | Error | Code | Condition |
 |---|---|---|
-| `404` | `404-01` | Round not found |
-| `409` | `409-01` | Round already closed |
-| `409` | `409-02` | Player already submitted |
-| `409` | `409-05` | Expose already used in this era |
-| `409` | `409-10` | A once-per-era-budgeted special action was already used this era |
-| `422` | `422-01` | Card not in hand |
+| `400` | `400-01` | Invalid plan document |
+| `409` | `409-11` | Round closed, deadline passed or a different plan already locked |
+| `409` | `409-10` | Era or game allowance exhausted |
+| `422` | `422-14` | Card unavailable for this plan |
 | `422` | `422-02` | Player is Jammed |
 | `422` | `422-03` | Invalid target, including a Trace event absent from the preceding round |
-| `422` | `422-04` | Faction required for special action |
-| `422` | `422-05` | Faction does not own the submitted special action |
-| `422` | `422-06` | Target event or outcome does not belong to the current game/era |
-| `422` | `422-07` | Rally or Momentum submitted here instead of the declaration endpoint |
-| `422` | `422-09` | Expose unavailable this round or its target's public Round-1 action is ineligible |
-| `422` | `422-10` | Card type is not eligible during an action round |
+| `422` | `422-05` | Special unavailable for this plan, including a missing or incompatible faction |
 | `422` | `422-12` | Card or special cannot be played in this era or round, including Trace in Era 1 Round 1, Stall or Cascade in the final era, Annihilate before the configured earliest Annihilate round (Round 2 by default), Thread, Reweave, Rewrite and Fulfillment after the configured faction-bet window (Round 2 by default), and Obscure in Round 3 |
 
 ## Submit a paradox-resolution card or pass
@@ -231,7 +224,7 @@ is unavailable because this submission has no source outcome.
 }
 ```
 
-To pass without spending a card, omit the card and target fields.
+To pass without spending a card, send only `actionType`. The paradox phase has no round plan ID. Omit the card and target fields.
 
 ```json
 {"actionType": "PASS"}

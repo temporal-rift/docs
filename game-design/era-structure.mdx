@@ -4,7 +4,7 @@ description: "Phase sequence, timers, and information visibility per round"
 ---
 
 
-Each era (round) follows a fixed sequence of phases.
+Each era includes three action rounds and an optional paradox-resolution phase.
 
 ## Phase sequence
 
@@ -14,10 +14,10 @@ flowchart TD
   HS --> DW[Optional declaration — declare or decline]
   DW --> B[Action Round 1 — Sealed, simultaneous]
   B --> C[Action Round 2 — Category & type of R1 visible]
-  C --> R3[Action Round 3 — Partial probability shifts from R2 visible]
+    C --> R3[Action Round 3 — Probability bands visible]
   R3 --> E{Paradoxes?}
   E -->|None| G[Outcome — Final probs determine winners]
-  E -->|Found| F[Paradox Resolution — All play one card]
+    E -->|Found| F[Paradox Resolution — Play an eligible card or pass]
   F --> G
   G --> H[Era End — Check win conditions]
   H -->|Winner| I[Game Over]
@@ -29,13 +29,13 @@ flowchart TD
 | Phase | Description |
 |---|---|
 | **Reveal** | One future event per player (3, 4 or 5) drawn and shown with their 3 possible outcomes; each player receives a private 7-card deal and selects 5 before Round 1 |
-| **Declaration window** | Before Round 1, an Activist may use Rally or eligible Momentum to publicly declare one current-era event/outcome; declaring consumes their Round 1 action, while declining preserves an ordinary action |
-| **Action Round 1** | Players secretly submit 1 card or 1 special. Read your cards and faction goal before confirming |
-| **Action Round 2** | Category and family of Round 1 actions visible. A live Expose of an actual Round-1 Push, Suppress, or Swing reveals its signature and earns +2 at close. |
-| **Action Round 3** | Partial probability shifts from Round 2 visible. Probability shifts and the Eraser's Annihilate remain playable; the faction bets (Thread, Reweave, Rewrite, Fulfillment) close after the faction-bet window (Round 2 by default). A different qualifying Expose response produces a filtered behavior-change notice without changing the reveal score. |
+| **Declaration window** | An Activist can declare Rally or eligible Momentum before Round 1. Declaring fills the special slot and leaves the card slot open. Declining leaves both slots open. |
+| **Action Round 1** | Lock one private plan. Choose up to one card and one faction special. You can play both, play either one or leave both empty. A declaration stays locked even if you leave the card slot empty. |
+| **Action Round 2** | Check the public Round 1 summary before locking your next plan. Expose can reveal the signature of a qualifying Push, Suppress or Swing. |
+| **Action Round 3** | Use the probability bands revealed after Round 2 to plan your last moves. Thread, Reweave, Rewrite and Fulfillment close after the configured faction-bet window, normally Round 2. Probability shifts and Annihilate remain available. |
 | **Paradox Check** | System detects paradoxes. None: skip to Outcome. Found: open Paradox Resolution. |
-| **Paradox Resolution** | Stabilize and Detonate are dealt now — they are never in the action hand. All players play one card (no specials). Paradox resolves or cascades. |
-| **Outcome** | Final probabilities determine winning outcomes. Scores updated per faction rules. |
+| **Paradox Resolution** | Each participant can play one eligible card or pass. This phase has no special slot. Stabilize and Detonate are dealt here. |
+| **Outcome** | Resolve the events and check each faction's objective. A player can earn at most one mark this era. |
 | **Era End** | Check win conditions. Advance to next era or trigger game end. |
 
 Cards within a round resolve simultaneously: each card is measured against the probabilities at the start of the
@@ -66,7 +66,7 @@ and on the board, with card timing and targets, grade differences, faction goals
 You can read it without losing a selected action or its targets.
 
 Before declaring, review the mode, named event and outcome. A declaration succeeds only when that exact outcome
-wins; a stalled or cascaded event cannot fulfill it. Decline declaration retains the ordinary Round 1 action.
+wins. A stalled or cascaded event cannot fulfill it. Declining leaves both Round 1 slots open.
 
 ## Information visibility by round
 
