@@ -8,6 +8,10 @@ description: "Card effect ordering, paradox detection, and score calculation"
 
 Timeline waits for both `ActionRoundClosed` and the restricted `RoundResolutionRequested` for the same game, era and round. It settles rounds in order, applying the frozen cancellation decisions. Effects, private reveals and the `RoundResolutionSettled` acknowledgement are recorded in the same transaction. Redelivery with a new message ID cannot repeat settlement.
 
+When a round is ready, Timeline checks its targets against the opening and validates the action windows.
+If an earlier round is missing, the ready round waits. When the gap closes, Timeline checks each queued
+round again before applying any of its effects.
+
 If `ResolutionStarted` arrives early, Timeline waits for the final round to settle before it detects paradoxes and draws outcomes.
 
 ## Objective mode resolution
@@ -62,14 +66,13 @@ selected by game can return. Its era effects reset and an automatic re-erasure e
 
 ## Steps
 
-The following flow describes legacy resolution.
-
 ```mermaid
 flowchart TD
-R[Public close and frozen plan settle each round in order] --> A
-  A[ResolutionStarted — fired after round 3's effects are already applied] --> B[Determine winning outcome per event from the now-final probability state]
-  B --> C[emit ProbabilityStateCalculated 📢]
-  C --> D{Terminal path}
+    R[Settle three rounds in order] --> A{Resolution requested?}
+    A -->|No| W[Wait for ResolutionStarted]
+    W --> B[Check final state per event]
+    A -->|Yes| B
+    B --> D{Terminal path}
   D -->|No paradox| E[emit OutcomeApplied]
   D -->|Paradox detected| F[emit ParadoxDetected — Trigger ParadoxResolutionSaga]
   F --> G[apply resolution cards and re-detect findings per event]
@@ -126,31 +129,27 @@ The lock clears when the event returns in the next era.
 | 2 | `SEAL` | Locks outcomes before other effects can modify them |
 | 3 | `TAPESTRY` | Arms chain protection before a same-round Annihilate can reach the pending link |
 | 3a | `FORESIGHT` writing | Records the event's written outcome (first non-cancelled Foresight this era) so a same-round Annihilate already routes erased weight to it |
-| 4 | `ANNIHILATE` | Removes outcomes before probability shifts; the erased weight goes to the written outcome first when the default-on rule allows it |
-| 5 | `REWEAVE`, then `THREAD` | Judged against the post-Annihilate outcomes: a Reweave escapes a same-round Annihilate, and a Thread naming an annihilated outcome is rejected |
-| 6 | `CORRUPT` | Inverts other cards before they apply |
-| 7 | `MIMIC` | In objective play, rank other players' effective Push and inward Swing cards by the positive gain each would produce alone on the named outcome. Break ties in original seat order. Add the copy to the simultaneous tier. |
-| 8 | `AMPLIFY` | Multiplies the named player's eligible card effect by the strongest multiplier naming it; several never compound |
-| 9 | All remaining cards, including `COLLIDE`, plus `MIMIC` copies and each accepted `THREAD`'s configured shift (zero by default) | Simultaneously |
+| 4 | `ANNIHILATE`, `CASCADE` | In Round 2, judge erasures together. Give an eligible writing the erased weight first, up to the ceiling. Only an erased outcome can arm Cascade. |
+| 5 | `REWEAVE`, `THREAD` | Check live targets after erasure, then invalidate any erased link that was left in place. |
+| 6 | `CORRUPT`, `REDIRECT` | Establish the effective shift and its destination. |
+| 7 | `AMPLIFY`, `RALLY` | Apply the strongest eligible multiplier, then one eligible Rally boost. |
+| 8 | `MIMIC` | Rank other players' effective Push and inward Swing cards by the positive gain each would produce alone. Break ties in original seat order. |
+| 9 | Simultaneous shifts | Combine ordinary effects, Mimic copies and matching Thread shifts. A matching Thread adds five points by default. |
 
 `NULLIFY`, `REDIRECT` and `AMPLIFY` each target named players, never an action's submission position. Each named
 target is independently a clean no-op when that player skipped, has no eligible action, or was already cancelled, so
 a grade II `NULLIFY` still cancels its other target. All `NULLIFY` cancellations, including mutual ones, are computed
 simultaneously before any later tier.
-
 An Activist's Rally or Momentum declaration is that player's Round 1 action. Momentum's +10 percentage-point bonus
-lands on the declared outcome before any Round 1 tier, so Round 1 actions (including a Thread's shift) see the boosted
-probabilities; a Round 1
-`NULLIFY` naming the declarer cancels it, and the bonus never applies.
+A player can pair a Rally or Momentum declaration with a Round 1 card. Apply the frozen cancellation
+mask to each slot separately. A surviving Momentum bonus changes the weights before the ordinary shifts.
 
 Redirect applies to a live Push, Suppress, or Swing without carrying an outcome coordinate. After Corrupt establishes
 the shift's effective destination, Redirect advances through the event's displayed outcome order, wrapping around and
 skipping the current destination, annihilated outcomes, and a Swing's source. It preserves Amplify's multiplier and
-lets Rally evaluate the redirected destination. In objective play, Mimic uses the effective source
+lets Rally evaluate the redirected destination. Mimic uses the effective source
 and destination after Corrupt and Redirect. Amplify and Rally affect the original's rank. The copy
 starts at the base magnitude for its effective kind and grade, then receives its own eligible Rally once.
-In points games, Mimic instead ranks submitted inward Push and Swing cards by base magnitude,
-breaking ties by lowest player ID. The independent copy keeps the submitted destination even after Redirect.
 
 Several modifiers naming the same player combine without depending on submission order. Only the largest `AMPLIFY`
 multiplier among them applies; the base magnitude times that multiplier is rounded half-up to a whole point once,
