@@ -60,7 +60,7 @@ Produced once per player. The `notification` module delivers each copy only to t
 
 ## GameStarted 🌐
 
-The optional `objectiveMarkRules` object selects objective mode for the game's lifetime. In this mode it contains both `maxEras: 5` and `maxMarksPerEra: 1`. Its absence preserves the legacy victory contract.
+`session-event` 9 requires `objectiveMarkRules` on `GameStarted`. Each game is configured for five eras and each player can earn at most one mark per era. Timeline records the original seat order and rules before opening an era. If the rules are missing, the reveal fails without drafting events. After the launch is recorded, the same reveal can be retried.
 
 ```json
 {
@@ -73,17 +73,14 @@ The optional `objectiveMarkRules` object selects objective mode for the game's l
   ],
   "totalFactions": 3,
   "deckSize": 30,
-  "winScoreThreshold": 20,
-  "victory": {
-    "standingsFormat": "ERA_PLACEMENT",
-    "placementAwards": [2, 1],
-    "normalVictory": false,
-    "winScoreThreshold": null
+  "objectiveMarkRules": {
+    "maxEras": 5,
+    "maxMarksPerEra": 1
   }
 }
 ```
 
-`players` is the game's roster in seat order, with the name each player chose in the lobby. Each `playerName` is 1 to 32 characters. Players who left the lobby before the start are not on it. `winScoreThreshold` is the total score at or above which a player qualifies for normal victory; it is superseded by `victory` — read `victory` when it is present. `victory` is optional: `standingsFormat` is `TOTAL` or `ERA_PLACEMENT`; `placementAwards` is the 1–4 non-increasing list of integer awards, present only under `ERA_PLACEMENT`; `normalVictory` is whether reaching the threshold or a faction objective ends the game (always `false` under `ERA_PLACEMENT`); `winScoreThreshold` is required and nullable, `null` when normal victory is off.
+`players` is the game's roster in seat order, with the name each player chose in the lobby. Each `playerName` is 1 to 32 characters. Players who left the lobby before the start are not on it.
 
 ## GameStartFailed 🌐
 
@@ -131,7 +128,7 @@ either a paradox cascade or a stall.
 
 ## EventsDrawn 🌐
 
-Objective-mode reveals include `catalogEventId` (UUID), `theme`, `successorThemes` (exactly two distinct themes different from the event's own theme), and each outcome's immutable `catalogOutcomeIndex` (0–2). The six themes are `POLITICS`, `CONFLICT`, `INFRASTRUCTURE`, `KNOWLEDGE`, `ANOMALY`, and `SURVIVAL`. These identities and printed themes are public for revealed current events, including carry. Carried events retain their existing instance IDs and printed starting weights. A previous private reservation binds only against a fresh event with matching catalog ID and outcome index; a missing fresh match expires privately.
+Reveals include `catalogEventId` (UUID), `theme`, `successorThemes` (exactly two distinct themes different from the event's own theme), and each outcome's immutable `catalogOutcomeIndex` (0–2). The six themes are `POLITICS`, `CONFLICT`, `INFRASTRUCTURE`, `KNOWLEDGE`, `ANOMALY`, and `SURVIVAL`. These identities and printed themes are public for revealed current events, including carry. Carried events retain their existing instance IDs and printed starting weights. A previous private reservation binds only against a fresh event with matching catalog ID and outcome index. A missing fresh match expires privately.
 
 ```json
 {
@@ -139,11 +136,14 @@ Objective-mode reveals include `catalogEventId` (UUID), `theme`, `successorTheme
   "eraNumber": 1,
   "events": [{
     "eventId": "uuid",
+    "catalogEventId": "uuid",
+    "theme": "POLITICS",
+    "successorThemes": ["SURVIVAL", "CONFLICT"],
     "title": "string",
     "outcomes": [
-      { "outcomeId": "uuid", "description": "string", "initialProbability": 50 },
-      { "outcomeId": "uuid", "description": "string", "initialProbability": 30 },
-      { "outcomeId": "uuid", "description": "string", "initialProbability": 20 }
+      { "outcomeId": "uuid", "catalogOutcomeIndex": 0, "description": "string", "initialProbability": 50 },
+      { "outcomeId": "uuid", "catalogOutcomeIndex": 1, "description": "string", "initialProbability": 30 },
+      { "outcomeId": "uuid", "catalogOutcomeIndex": 2, "description": "string", "initialProbability": 20 }
     ],
     "carryOverState": "FRESH"
   }]
