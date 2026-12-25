@@ -139,7 +139,6 @@ told they were intercepted.
   "eraNumber": 2,
   "playerId": "uuid",
   "specialAction": "CASCADE",
-  "chainId": null,
   "targetEventId": "uuid",
   "targetOutcomeId": "uuid",
   "reason": "TARGET_NOT_ERASED"
@@ -147,7 +146,7 @@ told they were intercepted.
 ```
 
 Private rejection of a `TAPESTRY`, `REWEAVE`, `CASCADE`, or `ANNIHILATE` play whose prerequisites weren't met.
-`chainId` is populated only for a Weaver chain special; `CASCADE` and `ANNIHILATE` leave it null.
+Timeline identifies the rejected action by player and target. The optional `chainId` is absent.
 
 An `ANNIHILATE`, or a `CASCADE` erasing its outcome again at the start of the next era, is rejected with
 `ERASURE_OUT_OF_BOUNDS` when the event's other outcomes can't absorb the erased probability within the 0–90% bounds

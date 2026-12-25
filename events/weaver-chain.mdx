@@ -1,33 +1,19 @@
 ---
-title: "Weaver Chain Events"
-description: "Events tracking the Weavers faction chain mechanic"
+title: "Weaver connections"
+description: "Public connection revisions and private Thread rejections"
 ---
 
-In objective games, follow [WeaverConnectionStatePublished](/events/resolution#objective-mode-opening-and-commitments).
-The following events describe legacy chains.
+## WeaverConnectionStatePublished 🌐
 
-Events produced by `timeline-service` tracking the Weavers faction's chain mechanic. A `THREAD` play names one
-not-yet-resolved current-era outcome as the chain's newest link. That link is **pending** until it resolves: it
-confirms only if its outcome is drawn as the event's winner, otherwise it clears — and if annihilated it first enters
-paradox resolution, where the chain itself is at stake unless Tapestry protected that link. When
-`game.rules.paradox.chain-conflict` is `false`, no Chain Conflict is raised and the annihilated link clears at once.
+Timeline publishes the [connection state](/events/resolution#objective-mode-opening-and-commitments)
+when a link opens, moves, clears or confirms. An established chain also receives an opening snapshot
+with the matching event IDs for the new era. Compare `connectionRevision` within the same game and era.
+An unchanged snapshot keeps its revision.
 
-## ChainLinkThreaded 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 2,
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "eventId": "uuid",
-  "outcomeId": "uuid"
-}
-```
-
-In the earlier chain model this event recorded a pending link. Current games use the
-[connection snapshot](/events/resolution#objective-mode-opening-and-commitments).
-Only a matching Thread adds a shift, configured by `game.rules.probability.objective-mark-thread-shift`.
+A matching Thread adds five percentage points by default. Its shift joins the simultaneous tier.
+A clean draw confirms a target that leads or ties immediately before the draw, even when another
+outcome wins. A restart keeps confirmed history and replaces the active links with the new anchor.
+The [private chain query](/api/chains) returns only the active links and the current pending target.
 
 ## ThreadRejected 🔒
 
@@ -35,166 +21,12 @@ Only a matching Thread adds a shift, configured by `game.rules.probability.objec
 {
   "gameId": "uuid",
   "eraNumber": 2,
-  "chainId": "uuid",
   "playerId": "uuid",
   "eventId": "uuid",
   "outcomeId": "uuid",
-  "reason": "ALREADY_LINKED"
+  "reason": "EVENT_ALREADY_LINKED"
 }
 ```
 
-Private rejection of one `THREAD` play: the named coordinate is not a not-yet-resolved current-era outcome, the
-chain already has an open pending link, or the coordinate is missing. `eventId`/`outcomeId` are absent when the
-submission itself was missing a coordinate. Chain length does not change and the message is never broadcast.
-
-## ChainLinkAdded 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "linkedEventId": "uuid",
-  "linkedOutcomeId": "uuid",
-  "chainLength": 2,
-  "previousLinkEventId": "uuid",
-  "eraNumber": 2
-}
-```
-
-Emitted when a chain's pending link confirms because its named outcome was drawn as its event's winner —
-`linkedOutcomeId` is always that winner. `eraNumber` is the confirmed link's era, in which the Weaver scores +2 for the link. Reweave never emits this event.
-
-## ChainLinkInvalidated 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 2,
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "invalidatedEventId": "uuid",
-  "invalidatedOutcomeId": "uuid",
-  "chainLength": 2,
-  "cause": "RESOLVED_DIFFERENTLY"
-}
-```
-
-Emitted when a chain's pending link does not confirm: another outcome wins its event (including after a cleared
-chain-conflict paradox, since an annihilated outcome can't win), its chain-conflict paradox cascades after Tapestry
-protection was consumed against it, Tapestry absorbs an Annihilate against it (only where the absorbing Tapestry rule
-is configured), its linked outcome was annihilated while Chain Conflict detection is off, its event Stalls or
-cascades, or the game ends with it unconfirmed. The pending link clears without a
-chain penalty — chain length is unchanged.
-The Weaver may `THREAD` again only while the chain and game remain active.
-
-`cause` names which of these happened (optional; always set by the producer from `timeline-event` 7.6.0):
-`RESOLVED_DIFFERENTLY` (another outcome won and the linked outcome was not annihilated), `NO_WINNER` (the event stalled
-or cascaded, or the link expired when its era ended), `CHAIN_CONFLICT_CLEARED` (the linked outcome was annihilated and
-its chain-conflict paradox was cleared, or that paradox cascaded after Tapestry protection was consumed),
-`ANNIHILATE_ABSORBED`, `OUTCOME_ANNIHILATED` (the linked outcome was annihilated while Chain Conflict detection is
-off, so the link cleared at once), and `GAME_ENDED`. Only `RESOLVED_DIFFERENTLY` is a missed Thread
-(`CHAIN_LINK_MISSED`, −1 by default); an annihilated link is never a miss, and `OUTCOME_ANNIHILATED` pays
-`CHAIN_LINK_VOIDED` where void payments are on. An absent cause is not a miss.
-
-## ChainCompleted 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 3,
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "links": [
-    { "eventId": "uuid", "outcomeId": "uuid", "eraNumber": 1 },
-    { "eventId": "uuid", "outcomeId": "uuid", "eraNumber": 2 },
-    { "eventId": "uuid", "outcomeId": "uuid", "eraNumber": 3 }
-  ]
-}
-```
-
-Emitted when `chainLength` reaches 3 confirmed links. Triggers Weaver win-condition scoring (+10 pts). Top-level
-`eraNumber` is the era of the completing link (the last entry in `links`).
-
-## ChainReAnchored 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 2,
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "discardedEventId": "uuid",
-  "discardedOutcomeId": "uuid",
-  "linkedEventId": "uuid",
-  "linkedOutcomeId": "uuid",
-  "chainLength": 2
-}
-```
-
-Emitted when a `REWEAVE` moves the chain's pending link to a different live outcome of the current era — its event
-not yet resolved, the outcome not annihilated, and the event not already a confirmed link. The link stays pending
-and confirms only if its new outcome wins. `chainLength` is the unchanged confirmed length; Reweave never adds a
-confirmed link or completes the chain.
-
-## ChainProtectionArmed 🔒
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 2,
-  "chainId": "uuid",
-  "playerId": "uuid"
-}
-```
-
-Private confirmation that an accepted `TAPESTRY` armed protection for the chain's pending link for the rest of the
-current era. Delivered only to the acting Weaver.
-
-## ChainProtectionConsumed 🔒
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 2,
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "protectedEventId": "uuid",
-  "protectedOutcomeId": "uuid"
-}
-```
-
-Private confirmation that armed Tapestry protection was consumed by an Annihilate against the chain's pending link.
-The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` (the default) still raises a chain-conflict paradox
-for the link when Chain Conflict detection is on, but the chain can no longer break over it — if that paradox cascades, only the link clears
-(`ChainLinkInvalidated`, no `ChainBroken`); `ABSORBS` raises no paradox and the link clears at once; `BLOCKS_ERASURE`
-blocks the erasure itself so the link stays pending and confirms normally if its outcome wins. Either way except
-blocking, the annihilated outcome can't win. Delivered only to the acting Weaver.
-
-How the three protection modes combine with `game.rules.paradox.chain-conflict` (on or off), for an Annihilate on the
-pending link's outcome:
-
-| `tapestry.protection` | `chain-conflict: true` | `chain-conflict: false` |
-|---|---|---|
-| `CONFLICT_STANDS` | Protected: erased, conflict raised, never breaks. Unprotected: erased, conflict raised, may break. | Protected or not: erased, link clears at once. |
-| `ABSORBS` | Protected: erased, link clears at once. Unprotected: conflict, may break. | Protected or not: erased, link clears at once. |
-| `BLOCKS_ERASURE` | Protected: not erased, link stays. Unprotected: conflict, may break. | Protected: not erased, link stays. Unprotected: erased, link clears at once. |
-
-## ChainBroken 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 2,
-  "chainId": "uuid",
-  "playerId": "uuid",
-  "paradoxId": "uuid",
-  "chainLengthAtBreak": 2
-}
-```
-
-The Weaver loses −3 pts and must start a new chain from scratch. Emitted when a chain's pending link is annihilated,
-no Tapestry protection was consumed against it that era, and the resulting chain-conflict paradox cascades unresolved — the chain's only
-reachable break trigger. The chain transitions to `BROKEN` and its saga ends. Top-level `eraNumber` is the era in
-which the break happened; `paradoxId` correlates to the triggering paradox. When `game.rules.paradox.chain-conflict`
-is `false`, no Chain Conflict is ever raised, an annihilated pending link clears at once, and no chain can break.
+Only the requesting player receives this rejection. An invalid target, an existing pending link or an event
+already in the active chain can prevent a new Thread. No rejection adds a confirmed link.
