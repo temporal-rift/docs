@@ -114,7 +114,7 @@ Participant state that has not arrived defers opening until it is known, so elig
 
 ## Commit a two-slot round plan
 
-In objective mode, the `special` object for `FORESIGHT` also requires a known `foresightMode`:
+For `FORESIGHT`, include `foresightMode` in the `special` object.
 
 | Mode | Window | Targets |
 | --- | --- | --- |
@@ -123,65 +123,49 @@ In objective mode, the `special` object for `FORESIGHT` also requires a known `f
 | `PREVIEW_ONLY` | Round 1, Eras 1–4 | None |
 | `RESERVE` | Round 2, Eras 1–4, after a delivered Round 1 preview | `reservation: {catalogEventId, outcomeIndex}` only |
 
-The reservation holds a catalog UUID and an integer outcome index (0–2). It commits privately for the next fresh reveal without changing the deck. Other modes omit `reservation`; no Foresight mode supplies a player target. The server validates the chosen mode, coordinate, round, era, and delivered-preview and writing allowances. Other specials and legacy plans omit both new fields. All accepted intent survives an identical retry and remains private to the actor and entitled services.
+The reservation holds a catalog UUID and an integer outcome index (0–2). It commits privately for the next fresh reveal without changing the deck. Other modes omit `reservation`. No Foresight mode supplies a player target. The server validates the chosen mode, coordinate, round, era, and delivered-preview and writing allowances. Other specials omit both new fields. All accepted intent survives an identical retry and remains private to the actor and entitled services.
 
-This contract applies after rollout to games configured with `actionMode: TWO_SLOT`. Use `POST /api/v1/games/{gameId}/eras/{eraNumber}/rounds/{roundNumber}/plan` to lock a plan containing a caller-generated UUID `planId` and optional `card` and `special` choices. Omit both choices to pass. A pre-round declaration fills the faction slot independently of the card choice.
+Use `POST /api/v1/games/{gameId}/eras/{eraNumber}/rounds/{roundNumber}/plan` to lock a plan containing a caller-generated UUID `planId` and optional `card` and `special` choices. Omit both choices to pass. A pre-round declaration fills the faction slot independently of the card choice.
 
 A successful request returns `202` with the plan ID and `LOCKED` status. Repeating the accepted plan gives the original receipt, including after closure. Changing the body under that plan ID, submitting another plan for the same round, or submitting at or after the deadline returns `409`. Invalid slots return an actor-only error without spending either choice. Nullify names an opposing player and the slot to cancel. Grade II names two distinct opponents.
 
-In the participant state, `myRoundPlan` belongs only to the caller. `readyPlayerIds` reports a single ready flag per player. Existing single-slot games use the operation below.
+In the participant state, `myRoundPlan` belongs only to the caller. `readyPlayerIds` reports a single ready flag per player.
 
-## Submit action
+### Lock a card and a special together
 
-```http
-POST /api/v1/games/{gameId}/eras/{eraNumber}/rounds/{roundNumber}/actions
-```
-
-Submit a card or faction special for the current action round. **One submission per player per round.**
-`eraNumber` and `roundNumber` are public game coordinates and are validated as stale-state guards.
-
-**Card action — scalar event target:**
-```json
-{
-  "actionType": "CARD",
-  "cardInstanceId": "uuid",
-  "targetEventId": "uuid",
-  "sourceOutcomeId": "uuid",
-  "targetOutcomeId": "uuid"
-}
-```
-
-`sourceOutcomeId` is required when the submitted card resolves as `SWING`. For single-target cards it may be omitted. `PUSH` and `SUPPRESS` require `targetOutcomeId` in both round submission modes.
-
-**Card action — multi-event selection:**
+For example, play a Push and use Reweave to move a pending link. The two slots can target different events.
 
 ```json
 {
-  "actionType": "CARD",
-  "cardInstanceId": "uuid",
-  "targetEventIds": ["uuid", "uuid"]
+  "planId": "c51448af-60a4-4aeb-ae34-e6bcf94dfbb0",
+  "card": {
+    "cardInstanceId": "9152d811-75f7-4518-abd4-c188eafe909c",
+    "targetEventId": "cd669024-dcb6-424e-8df0-1e1ea3b32778",
+    "targetOutcomeId": "c73ede48-a65c-4807-a763-1d349093a341"
+  },
+  "special": {
+    "specialAction": "REWEAVE",
+    "targetEventId": "5b3837e6-730f-49be-818b-ab6c72f757bb",
+    "targetOutcomeId": "70dd698c-dfbc-4fa9-8a13-3bff06be35d9"
+  }
 }
 ```
 
-Every card action other than `DECOY` has exactly one target mode: scalar `targetEventId`, list `targetEventIds`, scalar
-`targetPlayerId`, or list `targetPlayerIds`. The event list holds one to three distinct UUIDs and cannot be
-combined with scalar event, player, source-outcome, or target-outcome fields. The player-target list holds one to
-two distinct player UUIDs and cannot be combined with any other target mode or outcome field. The request does not
-contain `cardType` or `grade`; `game-service` resolves `cardInstanceId`
-and validates that SCAN uses one event at grade I, two at grade II, or the complete current-era set at grade III,
-and that NULLIFY uses one player at grade I or two at grade II.
-
-**Card action — Decoy:**
+To pass for the round, send only a new plan ID.
 
 ```json
-{
-  "actionType": "CARD",
-  "cardInstanceId": "uuid",
-  "disguiseCategory": "DISRUPTION"
-}
+{"planId": "919eaed0-e1aa-45ac-9755-695c2c977744"}
 ```
 
-`DECOY` is the one card without a target mode: it carries no target field and requires `disguiseCategory`
+### Card targets
+
+Game resolves the card type and grade from `cardInstanceId`. Push and Suppress require a target event and outcome. Swing also requires `sourceOutcomeId`.
+
+For Scan, use `targetEventIds` with distinct event IDs. Select one event at grade I, two at grade II and all current events at grade III.
+For Nullify, use `nullifyTargets` with one entry per opponent. Each entry names a `playerId` and a `slot` of `CARD` or `SPECIAL`. Grade I targets one opponent and grade II targets two distinct opponents.
+
+
+`DECOY` takes no target and requires `disguiseCategory`
 (`PROBABILITY_SHIFTER`, `INFORMATION`, `DISRUPTION`, or `PARADOX`), the category every other player sees for the play
 in the round summary. Every other card type must omit `disguiseCategory`.
 
@@ -193,42 +177,20 @@ Round 1. In the first round of a later era, only an event carried from the previ
 drawn event is rejected without spending the card. Grade II still reveals the prior-round history of every event
 active in that preceding round after a legal submission.
 
-**Special action:**
-```json
-{
-  "actionType": "SPECIAL",
-  "specialAction": "ANNIHILATE",
-  "sourceEventId": null,
-  "sourceOutcomeId": null,
-  "targetEventId": "uuid",
-  "targetOutcomeId": "uuid",
-  "targetPlayerId": null
-}
-```
+### Special targets
 
-`targetPlayerId` is `null` for event-targeting specials. Required for player-targeting specials: `CORRUPT`, `EXPOSE`.
-`JAM` is a card, not a special action, and never appears in this request; `THREAD` is event-targeting like
-`ANNIHILATE` and uses `targetEventId`/`targetOutcomeId` — the current-era, not-yet-resolved outcome it anchors to —
-instead of `sourceEventId`/`sourceOutcomeId`, which stay null for every special. `CASCADE` requires
-`targetEventId`/`targetOutcomeId`. `REWEAVE` also requires `targetEventId`/`targetOutcomeId`: the current-era,
-not-yet-resolved outcome the Weaver's pending link moves to. `TAPESTRY` has no target; `timeline-service`'s chain
-saga, which alone knows chain state, validates its prerequisites and privately rejects an ineligible play.
+Use `targetPlayerId` for `CORRUPT` and `EXPOSE`. Use `targetEventId` and `targetOutcomeId` for `THREAD`, `REWEAVE`, `CASCADE` and `ANNIHILATE`. Reweave moves the pending link to the new outcome. Tapestry takes no target and requires two active confirmed links and a pending link. Timeline checks these conditions during round resolution.
+
 
 `RALLY` and `MOMENTUM` are accepted only by the declaration endpoint. `EXPOSE` is valid only in Action Round 2 against
 another player whose public Round-1 summary shows a Probability Shifter card. It requires `targetPlayerId` and must
 omit `targetEventId`, `sourceOutcomeId`, and `targetOutcomeId`. Amplify and a Decoy disguised as a Probability Shifter
 are accepted targets but have no signature to reveal or score. Rejection depends only on the public summary.
 
-**Response `202`:**
+### Receipt for the combined plan
+
 ```json
-{
-  "gameId": "uuid",
-  "eraNumber": 1,
-  "roundNumber": 1,
-  "playerId": "uuid",
-  "status": "SUBMITTED",
-  "roundClosed": false
-}
+{"planId": "c51448af-60a4-4aeb-ae34-e6bcf94dfbb0", "status": "LOCKED"}
 ```
 
 | Error | Code | Condition |
@@ -249,23 +211,30 @@ are accepted targets but have no signature to reveal or score. Rejection depends
 | `422` | `422-10` | Card type is not eligible during an action round |
 | `422` | `422-12` | Card or special cannot be played in this era or round, including Trace in Era 1 Round 1, Stall or Cascade in the final era, Annihilate before the configured earliest Annihilate round (Round 2 by default), Thread, Reweave, Rewrite and Fulfillment after the configured faction-bet window (Round 2 by default), and Obscure in Round 3 |
 
-## Submit paradox-resolution card
+## Submit a paradox-resolution card or pass
 
 ```http
 POST /api/v1/games/{gameId}/eras/{eraNumber}/paradox-resolution/actions
 ```
 
-Submit the authenticated player's single card while the named era's paradox-resolution phase is open. `eraNumber` is
+Choose `CARD` or `PASS` while the named era's paradox-resolution phase is open. `actionType` is required. `eraNumber` is
 a stale-state guard. There is no `roundNumber` because paradox resolution begins after the action rounds close.
 Eligible cards are `PUSH`, `SUPPRESS`, `STABILIZE`, and `DETONATE`. `COLLIDE` remains action-round-only, and `SWING`
 is unavailable because this submission has no source outcome.
 
 ```json
 {
+  "actionType": "CARD",
   "cardInstanceId": "uuid",
   "targetEventId": "uuid",
   "targetOutcomeId": "uuid"
 }
+```
+
+To pass without spending a card, omit the card and target fields.
+
+```json
+{"actionType": "PASS"}
 ```
 
 **Response `202`:**
