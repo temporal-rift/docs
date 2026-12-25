@@ -314,12 +314,11 @@ otherwise means only that the target was already annihilated.
 }
 ```
 
-Service-to-service resolution fact: it is never delivered to players. Timeline-service publishes one per Mimic that
-was not cancelled, at that round's close, before that era's `EraResolutionCompleted`. `copied` is `true` when
-another player's inward transfer to the named outcome was found to copy in that round; `tookEffect` is `true` when
-the copy moved the named outcome's weight — a copy blocked by a Seal is `false`, and every Mimic with `copied:
-false` has `tookEffect: false`. The payload carries no identity and no card of the copied player. Game-service
-credits the Mimic only when both are `true` and the named outcome won. Only the era scoring reveals the credit.
+Timeline sends one private result for each uncancelled Mimic before `EraResolutionCompleted`.
+A source must give the named outcome a positive gain after modifiers and limits. A Push redirected
+away from the target cannot supply that gain. With no source, both `copied` and `tookEffect` are false.
+When `copied` is true, `tookEffect` records whether the copy moved the weight. The payload omits the
+other player's identity and card. A copy alone does not establish a Revisionist mark.
 
 ## CascadeCarriedForward 🌐
 
