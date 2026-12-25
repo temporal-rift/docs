@@ -4,10 +4,7 @@ description: "Gated Weaver chain read served by timeline-service"
 ---
 
 
-Restricted chain query served by `timeline-service` — its only REST endpoint. This endpoint exposes only the
-requesting player's own Weaver chain, including its `links` and per-Weaver progress. The read service separately
-exposes the current chain's `status` and `length` to every player without identifying which player owns or broke
-the chain.
+Timeline checks game membership and Weaver ownership before returning the current chain.
 
 ## Get own chain
 
@@ -30,13 +27,14 @@ GET /api/v1/games/{gameId}/chains
 }
 ```
 
-`status` is `ACTIVE`, `COMPLETED`, or `BROKEN`. `chainLength` and `links` reflect confirmed links only.
-`pendingLink` names the not-yet-resolved current-era outcome the chain's open `THREAD` prediction targets. It clears
-without penalty if that event Stalls or the game ends before confirmation. The carried event may be Threaded again as
-a new prediction in a later era while the game remains active. It is absent when there is no open pending link.
-`protectionArmed` reflects whether `TAPESTRY` protection is currently armed for the pending link. When a Weaver
-rebuilds after a break, the open chain is returned; with no open chain,
-the longest terminal one.
+Timeline returns `ACTIVE` for the current chain. The `links` list contains its confirmed links in order.
+The count excludes the pending target and links from earlier chains. The identifier stays stable when
+you move the pending link or extend the chain. Confirming a new anchor outside the matching themes
+starts a new chain with a different identifier.
+
+You can read your first pending link before it confirms. In that case `chainLength` is zero.
+`protectionArmed` is true only while Tapestry guards that pending link. If the event stalls, cascades
+or the game ends, the pending link and guard clear. Confirmed links remain visible.
 
 | Error | Code | Condition |
 |---|---|---|
