@@ -48,6 +48,16 @@ that have remained incomplete past the configured minimum age.
 **Never call `kafkaTemplate.send()` from a command handler.** If the transaction commits and the Kafka publish fails, the event is lost permanently. The outbox relay is the only component that sends to Kafka.
 </Warning>
 
+## Implementation in timeline-service
+
+Spring Modulith schedules each Timeline envelope in the same transaction as the gameplay change.
+Namastack JDBC stores it in `outbox_record` and coordinates delivery across application instances.
+The relay uses the game ID as its processing key. While a publication awaits retry, later records for that key wait.
+
+The relay can only order records visible to it. Consumers that need a complete round or era wait for
+the evidence named by its closing event. A Kafka acknowledgement followed by a crash can still lead
+to redelivery, so the same envelope keeps its event ID.
+
 ## Consumer idempotency
 
 Because the relay delivers at-least-once, consumers may receive the same event more than once. Every consumer must be idempotent using the message's `eventId` header:

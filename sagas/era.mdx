@@ -7,7 +7,22 @@ description: "Per-era orchestration from event draw through resolution and win c
 **Trigger:** `EraStarted` event  
 **Service:** `game-service` / session module
 
-## Steps
+## Objective mode
+
+Session checks each terminal event against the current draw in reveal order. Timeline supplies one
+evaluation per committed player. An empty list means no commitments. A missing list, duplicate actor
+or invalid reference leaves the era waiting for a valid settlement.
+
+Session applies due forfeits before it sends the eligible seats to scoring. Scoring commits the complete
+seat snapshot and queues `ObjectiveMarksBanked` together. If delivery repeats, the same game and era
+cannot earn another mark. Session checks grace deadlines again before deciding the ending.
+
+With at least two contenders, play continues through Era 5 even after collapse. Only the first stalled
+or cascaded event in reveal order carries forward. Fresh draws fill the other slots. Era 5 carries
+nothing and ends with `TimelineStabilized`. All remaining players tied for the most marks win.
+One remaining player wins immediately at the decision boundary. If all players abandon, nobody wins.
+
+## Legacy scoring steps
 
 ```mermaid
 flowchart TD
@@ -47,7 +62,7 @@ for the current era under the saga lock, so an early band signal survives until 
 Round 3 and its timer open only after both facts exist. Late bands keep the phase closed; restart, duplicates,
 and stale-era records cannot bypass the barrier.
 
-On a continuing game, session drains the reveal-ordered carry-over set into `EraStarted.carryOverEventIds`. It counts
+In legacy games, session drains the reveal-ordered carry-over set into `EraStarted.carryOverEventIds`. It counts
 only `CASCADED` terminal entries toward timeline collapse, but retains both `CASCADED` and `STALLED` entries. The
 following `EventsDrawn` labels each entry `FRESH`, `CASCADED`, or `STALLED`.
 

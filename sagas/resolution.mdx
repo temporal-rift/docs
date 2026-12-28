@@ -6,19 +6,73 @@ description: "Card effect ordering, paradox detection, and score calculation"
 **Trigger:** `ResolutionStarted` (fired by game-service after round 3 closes)  
 **Service:** `timeline-service`
 
-Card effects are applied per round, not when `ResolutionStarted` arrives: each round's `ActionRoundClosed` replays
-that round's card effects against the `FutureEvent` aggregates in the fixed priority order below. By the time
-`ResolutionStarted` fires, all three rounds' effects are already applied — this saga only determines the winning
-outcome from that final probability state and detects paradoxes.
+Timeline waits for both `ActionRoundClosed` and the restricted `RoundResolutionRequested` for the same game, era and round. It settles rounds in order, applying the frozen cancellation decisions. Effects, private reveals and the `RoundResolutionSettled` acknowledgement are recorded in the same transaction. Redelivery with a new message ID cannot repeat settlement.
+
+When a round is ready, Timeline checks its targets against the opening and validates the action windows.
+If an earlier round is missing, the ready round waits. When the gap closes, Timeline checks each queued
+round again before applying any of its effects.
+
+If `ResolutionStarted` arrives early, Timeline waits for the final round to settle before it detects paradoxes and draws outcomes.
+
+## Objective mode resolution
+
+Rewrite freezes all eligible outcomes tied for the positive opening lead. The chosen target must start
+below them. From the commitment round onward, Timeline advances a private copy of that event alongside
+the actual board. It keeps submitted choices and excludes only the Revisionist's actual effective
+inward transfers to the target, including Mimic. Each retained shift uses the comparison board's
+weights and bounds. A comparison never spends resources, issues a command or draws a winner.
+
+The target must finish strictly above every reference in the actual game and fail that test on the
+comparison board. Removing the target or any reference voids the comparison. If a collision disappears,
+the comparison skips its reactive decisions. A new unresolved paradox prevents an award.
+
+Both settlement paths check the three locked plans for each participant and include any activated
+writing. A missing, extra or duplicate evaluation stops publication. With no commitments the evaluation
+list is empty. Only the entitled player can see their target and reason. Comparison boards stay internal.
+
+In games pinned to objective marks, timeline publishes `EraOpeningPublished` once after restoring
+the selected carry and applying its pending re-erasure. Game uses this snapshot before hand selection
+and declarations. The restricted frozen plan and public round close must both arrive before settlement.
+The previous round must have settled, and Round 3 also follows the Round 2 band publication.
+
+Before publishing the opening, bind the preceding era's private Prophet reservation only against the fresh
+catalog card and printed outcome index. Emit the activation and active writing before opening, or expire the
+reservation privately if the fresh match is absent. The public reveal order remains unchanged.
+
+After slot cancellation, resolve Momentum, Seal, Tapestry, writing and Fulfillment arming. Take the
+rank snapshot before Round 2 Annihilate. Check bounds before consuming a guard. A sealed survivor
+keeps its weight, so removing 50 from 50/45/5 with the 5 sealed would force 95 onto the other survivor.
+Reject that attempt privately and refund the era use while leaving the plan locked.
+
+Register Cascade for an erased outcome. Keep an erased pending anchor through Reweave and Thread,
+then clear it if it still points at the removal. Apply simultaneous shifts to the submitted coordinates
+before Stall. Stall is legal only in Rounds 1 and 2 before Era 5 and cannot share a plan with Annihilate.
+
+The Weaver can move an erased pending link onto a live outcome in Rounds 1–2. Judge the final coordinate
+against the opening matches. A matching Thread joins ordinary shifts once. Reweave adds no shift.
+On either a direct draw or a draw after paradox resolution, use the eligible weights immediately before the draw.
+Publish the updated connection before the era completion barrier. A failed link leaves the last confirmed anchor intact.
+
+After Round 3 shifts and Fulfillment, a recorded Collide pair tied for the positive eligible lead opens
+Dead Heat. Apply reactive Push and Suppress together, apply any remaining guard, then check again.
+The guard consumes the first crossing below High and restores only the minimum High weight if normal
+bounded redistribution permits it. Fixed, erased and stalled outcomes cannot be restored by the guard.
+Include the Prophet's private evaluation at the era barrier using the same final eligible weights as the draw.
+A broken tie permits a normal draw. A persistent tie needs at least one Stabilize and at least as many
+Stabilizes as Detonates. An event without drawable weight cascades regardless of support.
+
+Report each event once in reveal order. Stalled and cascaded events skip the draw. Only the event
+selected by game can return. Its era effects reset and an automatic re-erasure earns no removal credit.
 
 ## Steps
 
 ```mermaid
 flowchart TD
-  R[Each round's ActionRoundClosed replays that round's card effects — fixed priority order] --> A
-  A[ResolutionStarted — fired after round 3's effects are already applied] --> B[Determine winning outcome per event from the now-final probability state]
-  B --> C[emit ProbabilityStateCalculated 📢]
-  C --> D{Terminal path}
+    R[Settle three rounds in order] --> A{Resolution requested?}
+    A -->|No| W[Wait for ResolutionStarted]
+    W --> B[Check final state per event]
+    A -->|Yes| B
+    B --> D{Terminal path}
   D -->|No paradox| E[emit OutcomeApplied]
   D -->|Paradox detected| F[emit ParadoxDetected — Trigger ParadoxResolutionSaga]
   F --> G[apply resolution cards and re-detect findings per event]
@@ -28,7 +82,7 @@ flowchart TD
   H --> J
   I --> J
   J --> K[emit EraResolutionCompleted]
-  K --> L[game-service counts ordered cascades, retains typed carry-overs, and scores completed inputs]
+K --> L[Game selects the carry and scores the completed commitments]
 ```
 
 `EraResolutionCompleted` is emitted once after all resolvable `OutcomeApplied` and `ParadoxCascaded` facts have been
@@ -36,10 +90,9 @@ durably produced. An event with several persistent paradox findings emits one `P
 each finding and has one `CASCADED` terminal result. A `STALL` card ends its selected event as `STALLED` in this
 barrier; it produces neither an outcome fact nor a paradox fact. It contains one terminal result for every active
 event in the original `EventsDrawn.events`
-order. Consumers must use this barrier—not individual cascade arrival order—to decide timeline collapse and
-scoring completion. `CASCADED` entries advance collapse accounting; both `CASCADED` and `STALLED` entries carry
-forward in the barrier's reveal order. A paradox-resolution timeout force-cascades each event with unresolved
-findings once; it does not produce `STALLED`.
+order. Game uses that order to select the carry after the barrier arrives. Timeline indexes the selected
+event on the next reveal. At the deadline, Timeline applies submitted reactions and cascades each event
+that still has unresolved findings.
 
 ### Which erasures changed the winner
 
@@ -76,28 +129,27 @@ The lock clears when the event returns in the next era.
 | 2 | `SEAL` | Locks outcomes before other effects can modify them |
 | 3 | `TAPESTRY` | Arms chain protection before a same-round Annihilate can reach the pending link |
 | 3a | `FORESIGHT` writing | Records the event's written outcome (first non-cancelled Foresight this era) so a same-round Annihilate already routes erased weight to it |
-| 4 | `ANNIHILATE` | Removes outcomes before probability shifts; the erased weight goes to the written outcome first when the default-on rule allows it |
-| 5 | `REWEAVE`, then `THREAD` | Judged against the post-Annihilate outcomes: a Reweave escapes a same-round Annihilate, and a Thread naming an annihilated outcome is rejected |
-| 6 | `CORRUPT` | Inverts other cards before they apply |
-| 7 | `MIMIC` | Picks the strongest inward transfer toward the named outcome (a Push targeting it or a Swing destined for it; largest base magnitude, then lowest player id — never a Suppress or a Swing away from it) and adds an independent copy at its base magnitude to the simultaneous tier |
-| 8 | `AMPLIFY` | Multiplies the named player's eligible card effect by the strongest multiplier naming it; several never compound |
-| 9 | All remaining cards, including `COLLIDE`, plus `MIMIC` copies and each accepted `THREAD`'s configured shift (zero by default) | Simultaneously |
+| 4 | `ANNIHILATE`, `CASCADE` | In Round 2, judge erasures together. Give an eligible writing the erased weight first, up to the ceiling. Only an erased outcome can arm Cascade. |
+| 5 | `REWEAVE`, `THREAD` | Check live targets after erasure, then invalidate any erased link that was left in place. |
+| 6 | `CORRUPT`, `REDIRECT` | Establish the effective shift and its destination. |
+| 7 | `AMPLIFY`, `RALLY` | Apply the strongest eligible multiplier, then one eligible Rally boost. |
+| 8 | `MIMIC` | Rank other players' effective Push and inward Swing cards by the positive gain each would produce alone. Break ties in original seat order. |
+| 9 | Simultaneous shifts | Combine ordinary effects, Mimic copies and matching Thread shifts. A matching Thread adds five points by default. |
 
 `NULLIFY`, `REDIRECT` and `AMPLIFY` each target named players, never an action's submission position. Each named
 target is independently a clean no-op when that player skipped, has no eligible action, or was already cancelled, so
 a grade II `NULLIFY` still cancels its other target. All `NULLIFY` cancellations, including mutual ones, are computed
 simultaneously before any later tier.
-
 An Activist's Rally or Momentum declaration is that player's Round 1 action. Momentum's +10 percentage-point bonus
-lands on the declared outcome before any Round 1 tier, so Round 1 actions (including a Thread's shift) see the boosted
-probabilities; a Round 1
-`NULLIFY` naming the declarer cancels it, and the bonus never applies.
+A player can pair a Rally or Momentum declaration with a Round 1 card. Apply the frozen cancellation
+mask to each slot separately. A surviving Momentum bonus changes the weights before the ordinary shifts.
 
 Redirect applies to a live Push, Suppress, or Swing without carrying an outcome coordinate. After Corrupt establishes
 the shift's effective destination, Redirect advances through the event's displayed outcome order, wrapping around and
 skipping the current destination, annihilated outcomes, and a Swing's source. It preserves Amplify's multiplier and
-lets Rally evaluate the redirected destination. Mimic's copy uses the submitted direct transfer; it never
-inherits Redirect.
+lets Rally evaluate the redirected destination. Mimic uses the effective source
+and destination after Corrupt and Redirect. Amplify and Rally affect the original's rank. The copy
+starts at the base magnitude for its effective kind and grade, then receives its own eligible Rally once.
 
 Several modifiers naming the same player combine without depending on submission order. Only the largest `AMPLIFY`
 multiplier among them applies; the base magnitude times that multiplier is rounded half-up to a whole point once,

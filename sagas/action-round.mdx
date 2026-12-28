@@ -21,17 +21,22 @@ flowchart TD
   C --> G[emit ActionRoundClosed — ALL_SUBMITTED or TIMER_EXPIRED]
   F --> G
   G --> H[emit RoundSummaryPublished]
+  C --> I[freeze plans and emit restricted RoundResolutionRequested]
+  F --> I
+  I --> J[Timeline settles round]
+  G --> J
+  J --> K[emit RoundResolutionSettled]
 ```
 
-## Two-slot round mode
+## Frozen round plans
 
-A game pins its action mode at creation. `SINGLE_SLOT` is the default. In `TWO_SLOT`, the card and faction special are optional choices in one private round plan. A Round 1 declaration occupies the special slot while its card slot remains open.
+Each player may submit a card and a faction special together in one private plan. A Round 1 declaration occupies the special slot while its card slot remains open.
 
 The round row lock serializes plan acceptance and timer closure. Validation failure reserves neither choice. The first accepted plan locks both slots and its stored receipt remains available after closure. At the deadline the server retains accepted choices and declarations, filling uncommitted slots with passes.
 
 The aggregate freezes the complete round and computes all slot cancellations together, including mutually cancelled Nullify cards. It registers `RoundResolutionRequested` on the restricted `game.round-resolution` topic in the closure transaction. Other players receive one `RoundParticipantReady` per committed actor and the audience-safe public summary when the round closes.
 
-Two-slot progression waits for timeline's `RoundResolutionSettled` acknowledgement, which is tracked in [apis#262](https://github.com/temporal-rift/apis/issues/262). Round 3 also waits for authoritative bands. Public `ActionRoundClosed` only reports closure. The selected mode remains gated until the settlement contract and consuming services are ready.
+Progression waits for `RoundResolutionSettled` from Timeline. Round 3 also waits for authoritative bands. `ActionRoundClosed` only reports closure.
 
 ## Special availability at round open
 
@@ -45,10 +50,9 @@ jammed them.
 
 ## After the round closes
 
-In single-slot games, `ActionRoundSaga` ends at `RoundSummaryPublished`. Separately, `timeline-service` consumes
-`ActionRoundClosed` to replay that round's card effects (see [ResolutionSaga](/sagas/resolution)), and for every
-player with a live Scan entitlement this era, publishes `ProbabilityStateRevealed` — re-sent each round until the
-era ends. That reveal never names the player who triggered it.
+`timeline-service` matches `ActionRoundClosed` with the restricted `RoundResolutionRequested` for the same game, era and round. Either can arrive first. Even on timeout, a public close alone cannot replace a frozen plan. See [ResolutionSaga](/sagas/resolution).
+
+At each settlement, players with a live Scan entitlement receive `ProbabilityStateRevealed` until the era ends. The reveal never names the player who triggered it.
 
 Trace and Jam have dedicated private action-event result contracts: `InfluenceTraced` addresses the tracing player,
 and `PlayerJammed` addresses the suppressed player. Both omit the player who caused the result. `read-service`

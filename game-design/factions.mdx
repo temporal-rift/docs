@@ -7,6 +7,9 @@ description: "Faction goals, win conditions, and special actions"
 Each game uses exactly as many factions as there are players (3–5), drawn randomly from the roster of 5. Each player is
 assigned exactly one faction secretly at game start. No two players share a faction.
 
+In [five-era objective games](/game-design/scoring#five-era-objective-games), each faction can earn
+one mark per era. A mark never ends the game. After Era 5, the remaining players with the most marks win.
+
 The win conditions below describe `TOTAL` games. Under `ERA_PLACEMENT` normal victory is off: the scoring endings
 are timeline stabilization and timeline collapse, with the highest cumulative match points winning, while the
 last-player-standing and abnormal endings work as usual — see
@@ -24,8 +27,9 @@ last-player-standing and abnormal endings work as usual — see
 
 ## Special actions
 
-Each faction has 3 unique special actions, available regardless of what is in your hand. Each action round: play
-**1 card OR 1 special — never both**.
+Each round, choose up to one faction special and one card in the same private plan. You can target different events with the two choices. For example, a Weaver can move a pending link with Reweave and use Push on another event.
+
+An Activist who already declared Rally or Momentum has filled the Round 1 special slot and can still play a card.
 
 Four specials are limited to **one use per era**, because repeating them every round would decide the game on its own:
 
@@ -49,27 +53,64 @@ without it, a faction with a strong repeatable special would rarely need to play
 
 ### 📜 Prophets
 
-| Special         | Effect                                                                       |
-|-----------------|------------------------------------------------------------------------------|
-| **Foresight**   | See next era's fresh future events, with their printed starting weights, and write a current-era outcome. Only your first writing of the era counts: later Foresights that era still show the next era but write nothing, and so does any Foresight after the faction-bet window (Round 2 by default). An outcome already erased in an earlier round can't be written, and that Foresight doesn't use up your writing. An Annihilate on that event moves its erased weight to the written outcome first, and an Annihilate that erases the written outcome in or after its writing round scores nothing for either side and raises a Fate Contradiction paradox. The writing expires without score if the event Stalls or its written outcome is erased that way |
-| **Seal**        | Lock one outcome's probability through the end of the era — later shifts against it are blocked with weights unchanged and no paradox; shifts that leave sealed weights unchanged reroute normally. A sealed outcome never absorbs an erased outcome's probability, and Annihilate can still erase it |
-| **Fulfillment** | Declare a current-era event; score +8 if its written outcome wins this era. Only inside the faction-bet window (up to Round 2 by default): a later attempt is rejected at no cost and your slot stays open. A Stall, or an Annihilate erasing the written outcome in or after its writing round, expires the declaration |
+#### Objective marks
+
+Write one live outcome in Round 1 or 2. You earn the era's mark if that outcome leads or ties for the lead
+immediately before a normal same-era draw. The selected winner has no effect on the mark.
+
+In Round 1 you can write and privately preview the next era's fresh cards, or preview only. In Round 2 you
+can reserve one printed outcome from that preview while keeping your current writing. Alternatively, use the
+special slot to write or defend. A cancelled action grants no new commitment. A reservation activates only
+if its exact catalog card and outcome position appear in the next fresh reveal. The new writing uses that
+era's single writing allowance. If the card is absent or only carried, the reservation expires. Era 5 permits
+activation of a prior reservation and current writing, but no new future reservation.
+
+Seal locks a live weight, subject to its use limits. A legal erasure can remove a sealed or written outcome.
+Fulfillment arms once in Round 1 or 2 on your existing writing. After the final ordinary shifts, or after
+reactive paradox shifts, the first crossing from High to Medium or Low consumes the guard. If redistribution
+is feasible, the target returns to the minimum High weight (61 with standard settings), with fixed weights
+preserved. Otherwise the shifted weights stand. Removal, Stall and cascade void the writing without a mark.
 
 ### 🔄 Revisionists
 
 | Special     | Effect                                                                      |
 |-------------|-----------------------------------------------------------------------------|
-| **Rewrite** | Commit to a secret preferred outcome — any available outcome. Once per era, and only inside the faction-bet window (up to Round 2 by default; the latest round is configurable): a later attempt is rejected at no cost and your slot stays open. Your first Rewrite of the era is locked and cannot be replaced. It scores when its event resolves with your outcome, costs you points when it resolves with a different one, and does neither if the event stalls or cascades (see [Scoring](/game-design/scoring)). When the matched-target rule is on, a Mimic-linked credit needs a copied transfer that took effect; an erased preferred outcome voids the Rewrite with a `SECRET_OUTCOME_VOIDED` consolation |
-| **Mimic**   | Independently reapply the strongest same-round inward transfer by another player toward the named outcome — a Push targeting it or a Swing destined for it (largest magnitude); a Suppress or a Swing away from it never qualifies, so naming an outcome always raises it or does nothing — a fresh shift at Mimic's own magnitude, not a copy of that card's already-applied result. It pays only when it copied such a transfer, the copy took effect, and the named outcome won its event that era. A Trace of the named event shows the tracer your Mimic, which reveals you as the Revisionist |
+| **Rewrite** | Lock a trailing outcome in the commitment window. See the mark conditions below. |
+| **Mimic**   | Name an outcome. Copy the other player's Push or Swing that would raise it most on its own this round, after modifiers and limits. Ties go to the earlier seat. The copy uses the card grade's base strength and can earn its own Rally boost. |
 | **Obscure** | Action Rounds 1–2 only. Disguise yourself for the next round: every Intercept on you samples one decoy hand the size of your real hand, holding only cards already revealed this era plus fresh decoys, and a Trace of that round leaves you out, so a Mimic you play that round cannot be traced |
+
+#### Objective marks
+
+Your target must overtake every opening leader before a clean draw. At least one of your
+effective transfers must help it, and without those transfers it must fall short or tie.
+The result of the draw does not decide the mark.
+
+Suppose the opening weights are 50, 35 and 15. You back the second outcome and move 15 from
+the first to the second. The weights become 35, 50 and 15. Without your Swing the original
+leader stays ahead, so you earn a mark if the event resolves cleanly. If your allies alone
+would have put the second outcome ahead, you earn no mark.
+
+An erased target or opening leader voids the comparison. A stall, a cascade or an unresolved
+paradox in the comparison also prevents a mark. Your target and the comparison stay private.
 
 ### 🧵 Weavers
 
-| Special      | Effect                                                                      |
-|--------------|-----------------------------------------------------------------------------|
-| **Thread**   | Name a current-era, not-yet-resolved outcome as a pending link; it carries no probability push by default (the configured Thread shift, `game.rules.probability.thread-shift`, is zero), and a Stall clears the link without penalty. Only inside the faction-bet window (up to Round 2 by default): a later attempt is rejected at no cost and your slot stays open. When Chain Conflict detection is off, an annihilated pending link clears at once with cause `OUTCOME_ANNIHILATED` and never breaks the chain |
-| **Tapestry** | Arm protection for the chain's pending link for the rest of this era (requires chain of 2+). The mode is `game.rules.tapestry.protection`: `CONFLICT_STANDS` still raises a Chain Conflict paradox when detection is on but the chain can't break — if the paradox cascades, only the link clears; `ABSORBS` clears the link at once with no paradox; `BLOCKS_ERASURE` blocks the erasure itself so the link stays pending. The erased outcome can't win, so the link clears either way except under `BLOCKS_ERASURE`; until then it stays pending, so move it with Reweave rather than Thread a new one. See [Paradox](/game-design/paradox#weaver-switches) for the full combination table |
-| **Reweave**  | Once per era and only inside the faction-bet window (up to Round 2 by default; a later attempt costs nothing), move the chain's pending link to a different unresolved current-era outcome; the link still has to win to count, so Reweave dodges an Annihilate on the predicted outcome but never adds length on its own |
+#### Objective marks
+
+Thread one outcome in Round 1 or 2. It confirms if it leads or ties for the lead immediately before a normal
+draw, even if a different outcome wins. Stall and cascade leave your last confirmed anchor intact.
+
+Your first confirmation earns a mark and opens two printed successor themes. At the next opening, check
+fresh and carried events for either theme. Each match needs a live outcome and must be new to the active chain.
+For example, the Northern Trade Pact opens Politics and Survival. Parliament’s Vote and a carried Plague Ship
+can both match. Thread on the ship’s 35% outcome adds five points by default. Push I adds ten more in the same
+round, reaching 50% without opposition. Another player’s matching Rally can boost the Thread once.
+
+Reweave in Round 1 or 2 moves your pending link to a live, unconfirmed target without another boost.
+With two active confirmations you can instead use Tapestry to block the first feasible erasure of the pending
+outcome that era. If the final target is a nonmatch, a leading confirmation starts a new chain. It earns a mark
+only if no match was available at opening, even if opponents later removed every match. You keep your history
+and marks, but need two confirmations in the new chain to use Tapestry again.
 
 ### 📣 Activists
 
