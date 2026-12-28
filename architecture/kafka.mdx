@@ -14,8 +14,8 @@ description: "Topics, partitioning strategy, and consumer idempotency"
 | `game.round-resolution.dlq` | timeline-service | — | `gameId` |
 | `timeline.events` | timeline-service | game-service, read-service | `gameId` |
 | `game.commands` | *(no in-workspace producer)* | game-service (`PlayerReconnectKafkaConsumer`) | `lobbyId` or `gameId` |
-| `game.events.dlq` | timeline-service | — | `gameId` |
-| `timeline.events.dlq` | game-service | — | `gameId` |
+| `game.events.dlq` | timeline-service, read-service | — | `gameId` |
+| `timeline.events.dlq` | game-service, read-service | — | `gameId` |
 | `game.commands.dlq` | game-service | — | `lobbyId` or `gameId` |
 
 The broker provisions five source topics and one dead-letter topic per source. Each has three partitions.
