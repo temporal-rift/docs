@@ -10,20 +10,10 @@ assigned exactly one faction secretly at game start. No two players share a fact
 In [five-era objective games](/game-design/scoring#five-era-objective-games), each faction can earn
 one mark per era. A mark never ends the game. After Era 5, the remaining players with the most marks win.
 
-The win conditions below describe `TOTAL` games. Under `ERA_PLACEMENT` normal victory is off: the scoring endings
-are timeline stabilization and timeline collapse, with the highest cumulative match points winning, while the
-last-player-standing and abnormal endings work as usual — see
-[Scoring](/game-design/scoring#era-placement-standings).
+## Faction goals
 
-## Faction goals and win conditions
-
-| Faction             | Goal                                              | Win condition                                               |
-|---------------------|---------------------------------------------------|-------------------------------------------------------------|
-| ⚡ **Erasers**       | Wipe outcomes completely                          | Annihilate 4+ leading outcomes OR reach 20 pts              |
-| 📜 **Prophets**     | Events resolve as written                         | 3+ events resolve as written OR reach 20 pts                |
-| 🔄 **Revisionists** | Secret preferred outcome changes each era         | Secret outcome wins 3+ eras OR reach 20 pts                 |
-| 🧵 **Weavers**      | Build causal chains across eras                   | Complete a chain of 4 connected events OR reach 20 pts      |
-| 📣 **Activists**    | Publicly declare an outcome, score when it wins   | Correct declarations in 3+ consecutive eras OR reach 20 pts |
+The [scoring table](/game-design/scoring#how-each-faction-earns-a-mark) lists the condition for each faction.
+You can earn a mark even if the final draw selects another outcome.
 
 ## Special actions
 
@@ -47,7 +37,7 @@ without it, a faction with a strong repeatable special would rarely need to play
 
 | Special        | Effect                                                              |
 |----------------|---------------------------------------------------------------------|
-| **Annihilate** | Remove one outcome from an event this era: it drops to 0% and its probability moves to the other outcomes. Rejected, at no cost, if the survivors can't hold it within 0–90% — so an event always keeps at least two outcomes in contention. Not playable in Round 1 by default (the earliest round is configurable): an early attempt is rejected at no cost and your Round 1 slot stays open. Erasing a leader scores only when the erasure changes which outcome wins, and erasing a Prophet's written outcome in or after the round it was written scores nothing (see [Scoring](/game-design/scoring)) |
+| **Annihilate** | In Round 2, erase one live outcome. Its weight moves to the survivors. The erasure must leave at least two outcomes in contention and respect the 90% ceiling. Removing the sole leader earns a mark if the event reaches a normal draw. |
 | **Corrupt**    | Invert the probability effect of another player's card this round   |
 | **Cascade**    | If the erased outcome's event carries into next era (Stall or paradox cascade), erase it again there automatically so it can't be pushed back up; not playable in the final era |
 
@@ -117,14 +107,14 @@ and marks, but need two confirmations in the new chain to use Tapestry again.
 | Special      | Effect                                                                                   |
 |--------------|------------------------------------------------------------------------------------------|
 | **Rally**    | During the declaration window, publicly declare one current-era event/outcome; only Round-1 direct transfers into it use 150% base magnitude |
-| **Expose**   | In Round 2 target a player publicly shown to have played a Probability Shifter card in Round 1. A live reveal of an actual Push, Suppress, or Swing signature at Round-2 close earns +2 only when that signature is on the event your own declaration of the era names (otherwise it is revealed and scores nothing); a later changed response is informational. Amplify and a Decoy disguised as a Probability Shifter are accepted targets but reveal and score nothing. |
-| **Momentum** | An Activist whose immediately preceding declaration succeeded may instead declare a new current-era target and apply one +10 percentage-point bonus |
+| **Expose** | In Round 2, target a player whose public Round 1 summary shows a Probability Shifter. A live Expose reveals an actual Push, Suppress or Swing signature. Amplify and disguised Decoy reveal nothing. Expose grants no extra mark. |
+| **Momentum** | After earning a mark in the preceding era, declare a new target and apply a ten percentage point bonus. |
 
-An Activist has at most one Rally- or Momentum-mode declaration per era. The raw action remains private; its
-declaration of record and Expose's approved disclosures are public. An Expose response signature is never revealed.
-The bet costs points when it misses: if the declared event resolves with another outcome, a Rally declaration scores
-−2 and a Momentum declaration −1. A stalled target makes the declaration fail in that era without that cost, breaks the consecutive-era streak, and does not grant
-Momentum next era. The carried event may be declared again as a new bet.
+Rally or Momentum occupies the Round 1 special slot. You can still play a card.
+To earn the mark, make an effective ordinary transfer into the declared outcome yourself.
+The target must reach its public qualifying weight before a normal draw.
+For example, a campaign opening at 40% with a 50% target qualifies if your Push raises
+it to 50% and it stays there. Help from other players alone cannot earn your mark.
 
-A Round 1 Nullify naming the declaring Activist cancels that era's declaration entirely: no Rally boost, no Momentum
-bonus, no declaration score even if the declared outcome wins, no streak credit, and no Momentum eligibility next era.
+Nullifying the declaration slot cancels the campaign. A removed target, stall or cascade
+also prevents the mark and therefore Momentum eligibility next era.

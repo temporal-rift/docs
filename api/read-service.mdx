@@ -13,7 +13,7 @@ GET /api/v1/games/{gameId}/state
 
 Full per-player view — no raw probabilities, no other players' factions.
 
-**Response `200`:**
+**Selected fields from a `200` response**
 ```json
 {
   "gameId": "uuid",
@@ -30,15 +30,18 @@ Full per-player view — no raw probabilities, no other players' factions.
   },
   "phaseContext": {
     "declarationOpen": false,
-    "paradoxOpen": false,
-    "actionRoundProgress": { "submittedCount": 2, "totalPlayers": 3, "pendingPlayerIds": ["uuid"] }
+    "paradoxOpen": false
   },
   "myFaction": "ERASERS",
   "myHand": [
     { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II", "isPlayableThisRound": true },
     { "cardInstanceId": "uuid", "cardType": "SCAN", "grade": "I", "isPlayableThisRound": false }
   ],
-  "myScore": 12,
+  "actionMode": "TWO_SLOT",
+  "readyPlayerIds": [],
+  "myRoundPlan": { "cardAvailable": true, "specialAvailable": true },
+  "objectiveMarkRules": { "maxEras": 5, "maxMarksPerEra": 1 },
+  "myObjectiveMarks": 1,
   "mySpecialActions": ["ANNIHILATE", "CORRUPT", "CASCADE"],
   "mySpecialAvailability": [
     { "specialAction": "ANNIHILATE", "isAvailableThisRound": false, "unavailableReason": "ERA_BUDGET_EXHAUSTED" },
@@ -89,14 +92,10 @@ Full per-player view — no raw probabilities, no other players' factions.
     }
   ],
   "players": [
-    { "playerId": "uuid", "playerName": "Ada", "score": 8, "isConnected": true, "faction": null, "matchPoints": { "numerator": 1, "denominator": 2 } }
+    { "playerId": "uuid-a", "playerName": "Ada", "objectiveMarks": 1, "isConnected": true, "faction": "ERASERS" },
+    { "playerId": "uuid-b", "playerName": "Ben", "objectiveMarks": 0, "isConnected": true, "faction": null },
+    { "playerId": "uuid-c", "playerName": "Cam", "objectiveMarks": 1, "isConnected": true, "faction": null }
   ],
-  "victory": {
-    "standingsFormat": "ERA_PLACEMENT",
-    "placementAwards": [2, 1],
-    "normalVictory": false,
-    "winScoreThreshold": null
-  },
   "lastRoundSummary": {
     "roundNumber": 1,
     "actionSummaries": [
@@ -115,7 +114,7 @@ Full per-player view — no raw probabilities, no other players' factions.
     }
   ],
   "declarations": [
-    { "playerId": "uuid", "mode": "RALLY", "targetEventId": "uuid", "targetOutcomeId": "uuid", "eraNumber": 2 }
+    { "playerId": "uuid-b", "mode": "RALLY", "targetEventId": "uuid", "targetOutcomeId": "uuid", "eraNumber": 2, "openingWeight": 40, "qualifyingWeight": 50 }
   ],
   "exposeFacts": [
     {
@@ -126,38 +125,7 @@ Full per-player view — no raw probabilities, no other players' factions.
       "behaviorChanged": false
     }
   ],
-  "mySubmissions": [
-    {
-      "eraNumber": 2,
-      "roundNumber": 1,
-      "window": "ACTION",
-      "status": "ACCEPTED",
-      "choice": "CARD",
-      "card": { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II" },
-      "targets": { "targetEventId": "uuid", "targetOutcomeId": "uuid" }
-    },
-    {
-      "eraNumber": 2,
-      "roundNumber": 2,
-      "window": "ACTION",
-      "status": "ACCEPTED",
-      "choice": "SPECIAL",
-      "specialAction": "ANNIHILATE",
-      "targets": { "targetEventId": "uuid", "targetOutcomeId": "uuid" },
-      "effect": "BLOCKED_BY_CHAIN_PROTECTION"
-    },
-    { "eraNumber": 2, "roundNumber": 2, "window": "ACTION", "status": "ACCEPTED", "choice": "PASS" }
-  ],
-  "mySpecialBudgets": [
-    { "specialAction": "SEAL", "remainingUsesThisEra": 1, "remainingUsesThisGame": 2 }
-  ],
-  "myObjectiveProgress": {
-    "faction": "ERASERS",
-    "progressCount": 2,
-    "threshold": 4,
-    "objectiveMet": false
-  },
-  "chain": { "status": "ACTIVE", "length": 2, "confirmedEventIds": ["uuid", "uuid"] },
+  "mySubmissions": [],
   "cascadedEventIds": ["uuid"]
 }
 ```
@@ -166,13 +134,8 @@ Full per-player view — no raw probabilities, no other players' factions.
 events, carried-over events included. Resolving an event removes it without reordering the rest, and a game always
 lists its events in the same order. Every active event has required `carryOverState`: `FRESH`, `CASCADED`, or
 `STALLED`. `players` is in seat order, the order of the game's starting roster, and `playerName` is the player's
-name from that roster. Each `players` entry's `matchPoints` is optional and present only under `ERA_PLACEMENT`:
-the player's cumulative match points, public to every participant (`0/1` before the first era is placed); absent
-under `TOTAL`. `victory` is optional and present when the game's start fact carried it: `standingsFormat` (`TOTAL`
-or `ERA_PLACEMENT`), `placementAwards` (1–4 non-increasing integer values, `ERA_PLACEMENT` only), `normalVictory`, and a
-nullable `winScoreThreshold` that is `null` when normal victory is off. Every field after `players` except `lastRoundSummary` and `chain` is optional:
-absent means not yet computed by the owner, while an empty array means known-none. Refresh this view after reload or
-a rejected submission and retry at most once against the fresh era/round/deadline coordinates.
+name from that roster. Each player's `objectiveMarks` gives their banked total.
+After reconnecting, check the current era, round, deadline and readiness before resubmitting.
 
 Each active event outcome carries `initialProbability`, the card's printed starting weight.
 After opening, players share `publicBands` and receive their own exact Scan results in `myRevealedIntel`.
@@ -181,25 +144,16 @@ After opening, players share `publicBands` and receive their own exact Scan resu
 `faction` on other players is `null` until `FactionRevealed` fires at game end. Your own faction is always visible in `myFaction`.
 </Note>
 
-<Note title="Weaver chain visibility">
-`chain` shows the current Weaver chain's `status` (`ACTIVE`/`COMPLETED`/`BROKEN`), `length`, and
-`confirmedEventIds` — the event of every confirmed link, in link order without repeats (`[]` when the chain has
-no confirmed link) — identically to every player. It is `null` until a chain exists and clears once the game ends.
-It never identifies which player owns or broke the chain, before or after `FactionRevealed`.
-
-`cascadedEventIds` lists every distinct event that has cascaded in the game so far, in the order each first
-cascaded — `[]` while none has — identically to every player, so a seat can tell how close the timeline is to
-collapse and that Threading an already-linked event is wasted.
-</Note>
+`cascadedEventIds` records distinct events in first-cascade order across the game.
+Use the history endpoint for individual era counts. A cascade never ends the game early.
 
 ### Objective marks and opening state
 
-In objective mode, `objectiveMarkRules` fixes `maxEras` at 5 and `maxMarksPerEra` at 1.
+`objectiveMarkRules` fixes `maxEras` at 5 and `maxMarksPerEra` at 1.
 Read public totals from `players[].objectiveMarks` and your total from `myObjectiveMarks`.
 The final result includes `objectiveMarks` on each final score. Each banked history era includes
 `objectiveMarks` in original seat order, with `playerId`, `delta` and `total` for each seat.
 Use the latest banked totals until the final scores arrive. A repeated snapshot never adds another mark.
-In objective mode, the response omits legacy victory thresholds and faction progress.
 
 If the current reveal and opening have not both arrived, the state endpoint returns HTTP 503.
 Retry the request before offering choices. A carried event can keep its ID across eras, so a previous
@@ -224,25 +178,13 @@ for your options. Your locked special preserves `foresightMode` and, for RESERVE
 ### Hand fields
 
 `grade` is always present — single-grade cards carry `I`. `isPlayableThisRound` tells the client which cards to grey
-out; it changes as rounds advance without a new hand being dealt. `STALL` is unavailable in the configured final era.
+out. `STALL` is playable only in Rounds 1 and 2, before Era 5.
 
-While the current-era hand choice is open, the response additionally contains a private `pendingHandSelection`:
-
-```json
-{
-  "cards": [
-    { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II", "dealSlot": 1 }
-  ],
-  "requiredSelectionCount": 5,
-  "expiresAt": "2026-08-13T20:00:00Z"
-}
-```
-
-The top-level state `phase` is `HAND_SELECTION` throughout this window; the server, not the browser, decides when the deadline expires and which five cards remain after a timeout.
-
-It contains exactly seven cards in deal-slot order. During this window `myHand` remains the final playable hand, not
-the temporary selection pool. Once the player selects five cards—or the server makes a uniform random timeout
-selection—the field disappears and `myHand` contains those five cards.
+During `HAND_SELECTION`, read the private `pendingHandSelection.cards` in deal-slot order.
+Select exactly `requiredSelectionCount` distinct instances before `expiresAt`.
+By default the offer contains seven cards and the player keeps five.
+On timeout the server chooses the required number at random. Once selection finishes,
+`pendingHandSelection` disappears and `myHand` contains the selected cards.
 
 ### Jam status
 
@@ -265,7 +207,7 @@ consumed independently, so a refetch it triggers can still find the field absent
 
 ### Two-slot action rounds
 
-`actionMode` identifies the game's pinned action rules. An absent value means legacy `SINGLE_SLOT` rules.
+`actionMode` is required and has one value, `TWO_SLOT`.
 During an open `TWO_SLOT` action round, `myRoundPlan` contains the authenticated participant's slot availability.
 `cardAvailable` reflects the current playable hand, and `specialAvailable` reflects the current private special report,
 including Jam and a fixed Round 1 Activist declaration. The declaration, when present, occupies the special slot.
@@ -278,7 +220,7 @@ declaration. The round deadline is the authoritative
 of whether the receipt has reached the projection; card-only, special-only, combined plans, and passes have the same
 public readiness. If readiness arrives before the receipt, a reconnecting actor may need to refetch briefly to recover
 its choices. Other participants can never recover those choices through this endpoint. Closing the round removes the
-open plan and readiness from the view. Legacy rounds continue to use `phaseContext.actionRoundProgress`.
+open plan and readiness from the view.
 
 ### Revealed intel
 
@@ -339,9 +281,8 @@ are the same for every player and never include probabilities or anyone's choice
 }
 ```
 
-`phaseContext` also shows progress for the open window, identically for every player. `actionRoundProgress` is
-present while a legacy single-slot action round is open; `paradoxResolutionProgress` and `affectedEventIds`
-(the events you may target with a resolution card) while `paradoxOpen` is true. Progress carries `submittedCount`,
+While `paradoxOpen` is true, `phaseContext` provides `paradoxResolutionProgress` and
+`affectedEventIds`, the events eligible for a resolution card. Progress carries `submittedCount`,
 `totalPlayers`, and
 `pendingPlayerIds` (in seat order) — who has submitted or passed, never what anyone chose.
 
@@ -363,11 +304,10 @@ round it was observed in so the client can show its age. Exact probabilities nev
 `myRevealedIntel`. The adjusted publication supersedes the preview for the same game and era; the field replaces,
 never duplicates, it.
 
-`declarations` lists the current era's public Rally/Momentum declarations of record. A stalled declaration fails in
-its era and cannot score if the event returns. `exposeFacts` lists public Expose observations: a qualifying Round-1
-signature revealed by a live Expose (which earns +2), plus whether the target later changed to a different qualifying
-signature in Round 3. The later observation does not change the score. No
-Round-3 signature is ever included. `signature.sourceOutcomeId` is populated only for `SWING` signatures.
+`declarations` lists public Rally and Momentum targets. A stalled campaign cannot earn a mark
+when the event returns. `exposeFacts` can reveal a qualifying Round 1 signature and whether
+the target later changed their behavior. The Round 3 signature stays private.
+Only a Swing signature includes `sourceOutcomeId`.
 
 ### Your submissions, budgets, and objective progress
 
@@ -381,22 +321,15 @@ it never appears for any other player. `mySpecialBudgets` lists remaining per-er
 per-game uses for your own specials, including Seal. Neither field ever carries another player's choices or
 availability.
 
-`myObjectiveProgress` is your own cumulative progress toward your faction objective: `progressCount` against an
-owner-populated `threshold`, plus `objectiveMet`. Use the transmitted threshold rather than a hard-coded constant.
-For Weavers the count mirrors the public chain length. For Activists a stalled declaration breaks the consecutive-era
-streak. Every other faction's count is private to you.
-
 ### Terminal result
 
 Once `phase` is `GAME_ENDED`, `result` carries the authoritative terminal facts: `endReason`, the `winners` set,
 `finalScores`, and the `revealBoundary` declaring what is now public to participants
 (`FACTIONS_AND_SCORES_PUBLIC`). Per-round private hands and intel stay caller-scoped even after the game ends.
-Each `finalScores` entry carries `playerId` and `score`, plus an optional `matchPoints` present only under
-`ERA_PLACEMENT`: the seat's final cumulative match points.
-
-`endReason` is how the game ended: `WIN_CONDITION_MET`, `TIMELINE_COLLAPSED`, `TIMELINE_STABILIZED`, or, for an
-abnormal ending with no winners, `DECK_EXHAUSTED`, `RESOLUTION_FAILED`, or `ALL_PLAYERS_ABANDONED`. Every winner of a
-`WIN_CONDITION_MET` ending carries a `winType` saying how they won: `SCORE_THRESHOLD`, `FACTION_OBJECTIVE`, or `LAST_PLAYER_STANDING`. A winner of a normal victory also carries `winConditions`, listing every condition they met (`SCORE_THRESHOLD`, `FACTION_OBJECTIVE`, or both, in that order); it is absent for `LAST_PLAYER_STANDING` and every special ending.
+Each `finalScores` entry contains `playerId` and `objectiveMarks`. Use the authoritative winners
+even if an abandoned seat has a higher total. Era 5 ends with `TIMELINE_STABILIZED`.
+A last remaining player wins with `WIN_CONDITION_MET` and `winType` set to `LAST_PLAYER_STANDING`.
+`DECK_EXHAUSTED`, `RESOLUTION_FAILED` and `ALL_PLAYERS_ABANDONED` leave the winner list empty.
 
 ## Get full game history
 
@@ -414,7 +347,7 @@ current era's hand.
 player identity is derived from the validated token (see the API reference overview). A missing, invalid, or expired
 token returns `401`.
 
-**Response `200`:**
+**Selected fields from a `200` response**
 ```json
 {
   "gameId": "uuid",
@@ -428,8 +361,10 @@ token returns `401`.
       "myHand": [
         { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II", "dealSlot": 1 }
       ],
-      "standings": [
-        { "playerId": "uuid", "eraScore": 6, "eraAward": { "numerator": 2, "denominator": 1 } }
+      "objectiveMarks": [
+        { "playerId": "uuid-a", "delta": 1, "total": 1 },
+        { "playerId": "uuid-b", "delta": 0, "total": 0 },
+        { "playerId": "uuid-c", "delta": 1, "total": 1 }
       ]
     },
     {
@@ -439,7 +374,12 @@ token returns `401`.
       "cascadedEvents": [
         { "eventId": "uuid", "title": "string" }
       ],
-      "myHand": []
+      "myHand": [],
+      "objectiveMarks": [
+        { "playerId": "uuid-a", "delta": 0, "total": 1 },
+        { "playerId": "uuid-b", "delta": 0, "total": 0 },
+        { "playerId": "uuid-c", "delta": 0, "total": 1 }
+      ]
     }
   ]
 }
@@ -447,15 +387,12 @@ token returns `401`.
 
 `eras` is ordered by ascending `eraNumber`. Each era's `outcomes` holds one entry per resolved event — `eventId`,
 `title`, `winningOutcomeId`, and `winningOutcomeDescription` — in the order the events were revealed.
-`paradoxesCascaded` counts the paradoxes that cascaded in that era. `cascadedEvents` lists the affected events
-(`eventId` plus `title`) in reveal order; it is omitted when `paradoxesCascaded` is `0` and present otherwise.
-Each era's `standings` is optional and present only under `ERA_PLACEMENT`: one entry per seat in seat order, each
-with `playerId`, `eraScore`, and `eraAward` (tied seats share their places' awards).
+`paradoxesCascaded` counts events that cascaded in that era. Multiple findings on a single
+event count once. `cascadedEvents` identifies those events by ID and title in reveal order.
+Each banked era lists the delta and cumulative total for every original seat in `objectiveMarks`.
 
-`myHand` holds the authenticated caller's final five-card hand for that era — the kept selection (or the timer's
-default when the selection window expired), not the seven-card deal pool. It is always present and `[]` when the
-caller has no recorded hand for the era. Each card carries `cardInstanceId`, `cardType`, `grade` (always present —
-single-grade cards carry `I`), and `dealSlot` (`1`–`7`, the card's position in the original deal).
+`myHand` contains the caller's selected cards, including timeout selections. It is empty
+when there is no recorded hand. Each card retains its original `dealSlot` and `grade`.
 
 <Note title="myHand is private to you">
 Every field on this endpoint except `myHand` is shared across all players in the game. `myHand` only ever contains

@@ -23,8 +23,8 @@ Every core mechanic is intentionally modelled after **event-driven microservices
 | Aggregate | Owner | Key invariants |
 |---|---|---|
 | `Lobby` | game-service / session | 3–5 players, all factions assigned, no duplicates |
-| `Game` | game-service / session | Cascade counter triggers collapse at 3; era counter triggers stabilization at 5 |
+| `Game` | game-service / session | With at least two contenders the game runs through Era 5, regardless of cascade count. |
 | `ActionRound` | game-service / action | One plan per player with optional card and special slots. Closes when everyone commits or time expires. |
 | `FutureEvent` | timeline-service | Probabilities sum to 100%; ceiling 90%, floor 0%; annihilated outcome cannot win |
-| `PlayerState` | game-service (split) | Dealt 7, keeps 5 each era; score ≥ 0; faction immutable once assigned |
+| `PlayerState` | game-service (split) | Keep the issued number of cards, normally five of seven. Earn at most one mark per era. Factions stay fixed. |
 | [Weaver connections](/events/weaver-chain) | timeline-service | One pending link per Weaver. A clean draw confirms a leading or tied target. |

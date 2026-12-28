@@ -60,7 +60,7 @@ Produced once per player. The `notification` module delivers each copy only to t
 
 ## GameStarted 🌐
 
-`session-event` 9 requires `objectiveMarkRules` on `GameStarted`. Each game is configured for five eras and each player can earn at most one mark per era. Timeline records the original seat order and rules before opening an era. If the rules are missing, the reveal fails without drafting events. After the launch is recorded, the same reveal can be retried.
+`GameStarted` requires `objectiveMarkRules`. Each game lasts up to five eras and each player can earn at most one mark per era. Timeline records the original seat order and rules before opening an era. If the rules are missing, the reveal fails without drafting events. After the launch is recorded, the same reveal can be retried.
 
 ```json
 {
@@ -162,14 +162,15 @@ known probability state instead, and its `initialProbability` is still the print
   "eraNumber": 1,
   "playerId": "uuid",
   "selectionExpiresAt": "2026-08-13T20:00:00Z",
+  "requiredSelectionCount": 5,
   "cards": [
-    { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II", "dealSlot": 1 },
-    { "cardInstanceId": "uuid", "cardType": "SCAN", "grade": "I", "dealSlot": 2 },
-    { "cardInstanceId": "uuid", "cardType": "JAM", "grade": "I", "dealSlot": 3 },
-    { "cardInstanceId": "uuid", "cardType": "COLLIDE", "grade": "I", "dealSlot": 4 },
-    { "cardInstanceId": "uuid", "cardType": "AMPLIFY", "grade": "III", "dealSlot": 5 },
-    { "cardInstanceId": "uuid", "cardType": "SUPPRESS", "grade": "II", "dealSlot": 6 },
-    { "cardInstanceId": "uuid", "cardType": "TRACE", "grade": "I", "dealSlot": 7 }
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a411", "cardType": "PUSH", "grade": "II", "dealSlot": 1 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a412", "cardType": "SCAN", "grade": "I", "dealSlot": 2 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a413", "cardType": "JAM", "grade": "I", "dealSlot": 3 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a414", "cardType": "COLLIDE", "grade": "I", "dealSlot": 4 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a415", "cardType": "AMPLIFY", "grade": "III", "dealSlot": 5 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a416", "cardType": "SUPPRESS", "grade": "II", "dealSlot": 6 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a417", "cardType": "TRACE", "grade": "I", "dealSlot": 7 }
   ]
 }
 ```
@@ -177,7 +178,8 @@ known probability state instead, and its `initialProbability` is still the print
 `cardInstanceId` distinguishes two copies of the same card type in the same hand. `grade` is always present;
 single-grade cards carry `I`.
 
-This is the private pending selection pool, not the action hand. `dealSlot` is the stable deal order and
+`requiredSelectionCount` specifies how many distinct card instances the player must keep.
+The same count applies on timeout. `dealSlot` preserves the order of the private offer and
 `selectionExpiresAt` is the authoritative deadline. Stabilize and Detonate never appear here; they are dealt
 separately if a Paradox Resolution phase opens.
 
@@ -190,11 +192,11 @@ separately if a Paradox Resolution phase opens.
   "playerId": "uuid",
   "selectionOrigin": "PLAYER",
   "cards": [
-    { "cardInstanceId": "uuid", "cardType": "PUSH", "grade": "II", "dealSlot": 1 },
-    { "cardInstanceId": "uuid", "cardType": "SCAN", "grade": "I", "dealSlot": 2 },
-    { "cardInstanceId": "uuid", "cardType": "JAM", "grade": "I", "dealSlot": 3 },
-    { "cardInstanceId": "uuid", "cardType": "COLLIDE", "grade": "I", "dealSlot": 4 },
-    { "cardInstanceId": "uuid", "cardType": "AMPLIFY", "grade": "III", "dealSlot": 5 }
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a411", "cardType": "PUSH", "grade": "II", "dealSlot": 1 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a412", "cardType": "SCAN", "grade": "I", "dealSlot": 2 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a413", "cardType": "JAM", "grade": "I", "dealSlot": 3 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a414", "cardType": "COLLIDE", "grade": "I", "dealSlot": 4 },
+    { "cardInstanceId": "54413a0e-b091-4e78-b9d6-75b05032a415", "cardType": "AMPLIFY", "grade": "III", "dealSlot": 5 }
   ]
 }
 ```

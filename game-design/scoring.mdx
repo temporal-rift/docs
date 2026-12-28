@@ -6,7 +6,7 @@ description: "Per-faction scoring triggers and special ending outcomes"
 
 ## Five-era objective games
 
-When `GameStarted` includes `objectiveMarkRules`, each player can earn one mark per era.
+Each player can earn one mark per era, for a maximum of five marks.
 The relevant event must reach its normal draw that era. For example, an Eraser can remove a
 leading outcome and still earn nothing if the event later stalls. The removal stands.
 
@@ -15,196 +15,21 @@ After Era 5 the highest total among remaining players wins, with a shared win fo
 at the top. Abandoned seats keep their totals but cannot score again or win. If only one
 player remains, that player wins. If everyone abandons, there is no winner.
 
-## Legacy scoring
+## How each faction earns a mark
 
-All values are provisional — balance is determined through playtesting. The table shows the default values from the
-complete `game.rules.scoring.score-deltas` configuration. Deployments can override those values; score history retains
-the exact delta applied to each entry.
+| Faction | What must happen before the draw |
+| --- | --- |
+| Erasers | Annihilate the sole leader in Round 2. A tie for first does not qualify. |
+| Prophets | Your written outcome leads or ties for the lead. |
+| Revisionists | Your chosen trailing outcome overtakes every opening leader and would fall short or tie without your own effective transfers. |
+| Weavers | Confirm a leading or tied link. When a matching successor was available at opening, confirm a matching successor to earn the mark. |
+| Activists | Make a positive ordinary transfer into your declared target and reach its published qualifying weight. |
 
-## Match points
+The [faction guide](/game-design/factions) covers cancellations, protection and reservations.
+Each player sees their own evaluation. Everyone can see each seat's banked total.
 
-Era-placement games use an exact fractional score called match points alongside the signed total. A value is written
-as `{ numerator, denominator }` in lowest terms. The denominator always divides 60, because at most five seats can
-share integer awards. Equal values have equal fields, so ties are exact: consumers compare by cross-multiplication
-and never round. On screen show a mixed number with the exact fraction (`2`, `1/2`, `2 1/2`) with the seat's place
-beside it — never a rounded decimal, which hides exact ties.
+## Shared wins and abandonment
 
-## Scoring table
-
-| Faction | Scoring trigger | Points |
-|---|---|---|
-| ⚡ Erasers | Annihilate erased an outcome that was leading its event, and the erasure changed the winner | +3 |
-| | Corrupted card that inverted an opponent's effect | +2 |
-| 📜 Prophets | Event resolves exactly as written | +4 |
-| | Fulfillment declared and succeeds | +8 |
-| | Event resolves differently than written | −2 |
-| 🔄 Revisionists | Secret preferred outcome (your locked Rewrite) wins this era | +4 |
-| | Locked Rewrite's event resolves with a different outcome (no penalty if your preferred outcome was erased that era) | −1 |
-| | Mimic never traced by another player (final era, once per game) | +4 |
-| | Successful Mimic contributed to outcome winning | +1 |
-| 🧵 Weavers | Event added to an active chain | +2 |
-| | Completed chain of 4 links, each from a later era than the one before | +10 |
-| | Thread whose event resolves with a different outcome than the one linked | −1 |
-| | Chain broken by an unresolved chain-conflict paradox | −3 |
-| 📣 Activists | Rally-mode declaration's exact outcome wins | +6 |
-| | Momentum-mode declaration's exact outcome wins | +5 |
-| | Rally-mode declaration's event resolves with another outcome | −2 |
-| | Momentum-mode declaration's event resolves with another outcome | −1 |
-| | Live Expose reveals a qualifying Round-1 Push, Suppress, or Swing signature on the event your declaration names | +2 |
-| | Committed outcome erased that era (voided bet: `DECLARED_OUTCOME_VOIDED`) | +1 |
-| 🔄 Revisionists | Committed Rewrite erased that era (voided bet: `SECRET_OUTCOME_VOIDED`) | +1 |
-| 📜 Prophets | Writing expired by a shielded erasure (voided bet: `WRITTEN_OUTCOME_VOIDED`) | +1 |
-| 🧵 Weavers | Pending link's outcome erased that era, link cleared without a break (voided bet: `CHAIN_LINK_VOIDED`) | +1 |
-
-An Annihilate scores only when its target was still in contention and held the highest probability among the
-event's remaining outcomes (a tie for highest counts) before that round's Annihilates took effect. Erasing a trailing
-or already-erased outcome scores nothing. Only these scoring Annihilates count toward the Erasers' four-annihilation
-win condition.
-
-**An erasure has to matter.** With the setting `game.rules.scoring.annihilation-requires-consequence` on (the
-default), an Annihilate that meets those conditions still scores, and still counts toward the win condition, only
-when it changed which outcome won. When the event resolves, the timeline checks whether the same draw would have
-picked a different winner without that erasure (see [Erasing an outcome](/game-design/probability#erasing-an-outcome)).
-On a 50/30/20 event, erasing the leading 50% outcome leaves 0/60/40. A draw of 90 then picks the third outcome, as
-it would have under 50/30/20, so the erasure scores nothing; a draw of 70 picks the third outcome where 50/30/20 would
-have picked the second, so the erasure scores. An erasure on an event that stalls or
-cascades has no winner to change and scores nothing. With the setting off, an Annihilate scores on the conditions
-above alone.
-
-**Fate protects what is written.** A Prophet's Foresight writes an outcome for an event, in a given action round.
-An Annihilate that erases that written outcome in the same round or a later one still erases it, but scores nothing
-for either side: the Eraser gets no points and no step toward the win condition, even if the outcome was leading,
-and the Prophet's writing and any Fulfillment on that event expire with no score and no penalty, whichever outcome
-wins. An Annihilate in an earlier round than the writing, or on a different outcome, scores as usual. This rule is
-the setting `game.rules.scoring.written-outcome-shields-annihilation` (on by default). The writing and any Fulfillment
-on that event expire with no score and no penalty; where void payments are on, the Prophet still receives the
-`WRITTEN_OUTCOME_VOIDED` consolation (+1) for the shielded erasure.
-
-An Expose still reveals the target's Round-1 signature at Round-2 close whatever the Activist declared, but it earns
-its +2 only when that signature is on the event your own declaration of the era (Rally or Momentum) names. A reveal on
-any other event, or by an Activist with no declaration in the era, scores nothing, and so does one whose declaration a
-Round-1 Nullify cancelled. This rule is the setting `game.rules.scoring.expose-requires-declared-event` (on by
-default); with it off, every reveal scores as before. An Activist earns at most one Expose score per era, decided at
-Round-2 close, so the target's Round-3 action cannot change it.
-
-A cascaded or stalled declaration has no winning outcome in that era and earns no declaration score. A Stall breaks
-the Activist's consecutive-era streak. Prophet writing and Fulfillment on that event expire without score or penalty,
-and a pending Weaver Thread clears without changing confirmed chain length. A later declaration or Thread on the
-carried event is independent. Each fact is recorded and consumed at most once for its game, era, player, and reason.
-
-A Revisionist's Rewrite is a commitment: the first Rewrite of an era is locked, and it is the only one you can make that
-era. Whether it scores is decided when the era resolves. If its event resolves with your preferred outcome you earn
-`SECRET_OUTCOME_WON`; if it resolves with a different outcome you lose points with `SECRET_OUTCOME_MISSED` (−1 by
-default; a deployment can set it to 0 to switch the penalty off), unless your preferred outcome was erased that era,
-which voids the Rewrite: no win and no miss; if the event stalls or cascades you earn nothing and
-lose nothing. A Rewrite cancelled by Nullify leaves no preference and no penalty, but still uses your Rewrite for that
-era. A miss is a score entry like any other and gives no progress toward the Revisionist objective, which counts only
-eras where the preferred outcome won. The outcome you named stays private.
-
-The `MIMIC_NEVER_TRACED` Revisionist bonus is scored with the final era (era 5), together with that era's other
-scores and before its victory check, so it can carry a Revisionist to the 20-point threshold. A game that ends earlier
-awards no bonus.
-
-A Revisionist loses the bonus only when another player's Trace reports their Mimic. Your own Trace never costs it, and
-a Mimic played in a round your Obscure covers cannot be traced. Nothing else counts: Activist declarations, Exposes,
-Weaver chain links, working out who is left from the factions in play, and reading score totals never cost the bonus.
-Mimic pays only when it copied another player's inward transfer toward the named outcome, the copy took effect, and
-the named outcome won its event that era; otherwise it scores nothing and is not penalized.
-
-A voided bet pays a consolation of +1, once per seat and era: an erased declaration pays `DECLARED_OUTCOME_VOIDED`,
-an erased Rewrite pays `SECRET_OUTCOME_VOIDED`, a writing expired by a shielded erasure pays `WRITTEN_OUTCOME_VOIDED`,
-and a pending link whose outcome was erased without a break pays `CHAIN_LINK_VOIDED`. A void is not a success: no
-objective step, no streak, no Momentum eligibility, no winning era, no written resolution, no chain growth. A break
-keeps its penalty and is never paid.
-
-When the Eraser credit ladder is configured, only the best Eraser result counts per seat and era: the first listed
-reason present among `ANNIHILATED_OUTCOME`, `CORRUPTED_OPPONENT_CARD` and `ANNIHILATION_WASTED` is credited, and any
-other occurrence in that seat-era is published at 0 with `suppressedBy` naming the credited reason.
-
-### Cross-faction rules
-
-Some rules apply to every player, regardless of faction:
-
-| Rule | Points |
-|---|---|
-| A paradox cascades | −2 |
-
-Every player pays −2 for a cascaded event, and each player who submitted Detonate against it pays an extra −1. The
-penalty applies once per cascaded event, even if it has several paradox findings. If Stabilize clears the event,
-nobody pays a cascade penalty for it, and the Stabilize itself costs nothing.
-
-## Win conditions
-
-How the game is won is fixed for the life of the game by `victory` (`standingsFormat` `TOTAL` or `ERA_PLACEMENT`).
-Under `TOTAL` the race below applies; under `ERA_PLACEMENT` the standings rule below replaces it and normal victory
-is off.
-
-**Normal (`TOTAL` only):** at the end of each era, every player with **20 points** or a completed faction objective qualifies. When
-several qualify together, only those with the highest total score win, and players tied on that total share the
-victory.
-
-Each default faction objective is reached before the points it earns on its own add up to 20: three written wins are
-worth 12 to a Prophet, a completed four-link chain 18 to a Weaver, and three consecutive successful declarations 16 to
-18 to an Activist. A Thread is a commitment like a Rewrite: if its event resolves with a different outcome than the one
-linked, the Weaver loses 1 (a stall, cascade or game end is not a miss, and a miss never breaks the chain). Every faction advances its objective at most once per era — a Prophet's writing counts only for its
-first Foresight of the era — so no faction usually closes the game in era 3. Fulfillment is the Prophet's faster road
-to 20 points. A declaration is a real bet: a miss costs 2 with Rally and 1 with Momentum, unless the declared outcome was erased that era, which voids the bet (no win, no miss), as it does for a Revisionist's Rewrite. Rally pays +6 against
-Momentum's +5, but the choice turns on expected Round 1
-support for the declared outcome, not only on its current chance: Rally boosts each inward Round 1 transfer to the
-declared outcome to 150% of its normal magnitude, while Momentum adds a one-time +10 percentage points at declaration.
-With no supporting transfer, Momentum's opening is worth roughly an extra half point of expected score; with support,
-Rally can win on both chance and expected score — a fresh 33% outcome backed by a Push I reaches 48% under Rally for
-2.88 expected points, against 53% under Momentum for 2.65, and backed by a Push III it reaches 78% under Rally against
-73% under Momentum.
-
-## Special endings
-
-Under `TOTAL`, the endings below name the highest total score as the winner, with the same tiebreak on objective
-progress. Under `ERA_PLACEMENT` they name the highest cumulative match points instead, ties share the win, and the
-objective-progress tiebreak does not apply. Totals are still recorded and shown under placement, unchanged.
-
-**Timeline Collapse (3 cascaded events).** Every player with the highest total score after that era's scoring,
-including cascade penalties, wins. A tie goes to the most progress toward the faction objective, and players still tied
-share the win. Faction does not otherwise matter, so the leader has a reason to let
-the timeline collapse and everyone behind has a reason to stabilize. Under `ERA_PLACEMENT` the collapsing era's
-placement applies first — its era scores already include that era's cascade penalties — and then the highest match
-points win.
-
-**Timeline Stabilization (5 eras, no winner).** As in collapse, every player with the highest total score wins, with
-the same tiebreak on objective progress. No faction has a special claim on it. Under `ERA_PLACEMENT` the winners are
-the seats with the highest cumulative match points after the final era's placement (`game.rules.max-eras`, five in
-the reference configuration).
-
-## Era-placement standings
-
-Each era pays match points by placement. A seat's **era score** is the sum of every score delta that era's scoring
-committed for that seat. A seat is **eligible** when it has not abandoned by that era's scoring boundary and its era
-score is above 0; otherwise it earns 0 for the era. Eligible seats are ranked by era score. Place *k* earns
-`awards[k]`, with `[2, 1]` in the reference configuration; places past the list earn 0. Seats tied on an era score
-share equally the sum of the awards for the places they occupy.
-
-Scores 6, 3, 3, 0 award 2, ½, ½, 0: the first seat takes the 2 for first place, the two tied seats split the
-1 for second place, and the scoreless seat is ineligible. Scores 5, 5, 5 award 1, 1, 1.
-
-A seat's **match points** are the sum of its era awards. They are banked: no later action, penalty, or ending can
-reduce them. The seats that have not abandoned and hold the highest match points win; ties share the win. An
-abandoned seat takes no place from the era in which it abandons, keeps its banked match points on display, and never
-wins.
-
-Normal victory does not exist under placement: neither the score threshold nor a faction objective ends the game.
-The scoring endings are timeline stabilization after `game.rules.max-eras`, or timeline collapse. When everyone else
-has abandoned, the last player standing still wins immediately, and abnormal endings still end the game with no
-winners. Startup refuses
-`game.rules.victory.normal-victory: true` with `game.rules.stabilization.faction-claims: true` when the format is
-`ERA_PLACEMENT`. Objectives stay as progress shown to players, and their reasons still score era points; they no
-longer decide winners.
-
-## Leaving the game
-
-A player who disconnects and does not reconnect before the grace period ends abandons the game. Abandoning forfeits:
-the player is skipped for every remaining round and can no longer win. That includes normal victory with points or
-objective progress earned before leaving, and both special endings, where they always lose and are left out of the
-Prophet, Weaver, and highest-score checks. Their score still appears in the final scores.
-
-A player who is disconnected but still inside the grace period has not abandoned. When everyone else has abandoned,
-the game ends immediately and the last player standing wins.
+The fifth era starts with totals of 3, 2 and 1. Only the second player earns a mark.
+The game ends at 3–3–1 and the first two players share the win.
+If the first player had abandoned, their three marks would remain in history and the second player would win alone.

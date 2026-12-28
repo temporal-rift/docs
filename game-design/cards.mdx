@@ -4,17 +4,16 @@ description: "Card pool, types, and categories"
 ---
 
 
-All players share the same card pool. Each era you are dealt **7 cards** and choose exactly **5** during a private
-hand-selection window before Action Round 1, then play one per action round. Hands do not carry over — unplayed cards
+All players share the same card pool. By default, you choose **5 of 7 cards** before Round 1.
+Your private offer gives the exact number to keep. You can play up to one card per ordinary round.
+Hands do not carry over — unplayed cards
 are discarded at the end of the era. Each dealt card slot selects a category, then a card within that category, then a
 grade. Categories with no ordinary card compatible with an enabled grade are excluded before applying category
 weights, and the remaining configured weights are normalized. This preserves the configured proportions among eligible
 categories when additional compatible cards are added.
 
-The hand-selection duration is configuration, not a fixed game constant: every player gets the same window, 300
-seconds in normal play, whatever the player count, because everyone chooses at the same time. If you miss the window, the system chooses a
-five-card subset uniformly at random from the seven dealt. You lose the ability to filter cards, but the default does
-not optimize or systematically bias the resulting hand by category, grade, or deal order.
+Everyone chooses at the same time, with 300 seconds by default. If you miss the deadline,
+the server selects the required number of cards uniformly at random from your offer.
 
 ## Probability Shifters
 
@@ -55,7 +54,7 @@ hand; the player you trace or intercept is never told.
 | Card | Effect | `cardType` |
 |---|---|---|
 | **Jam** | Named player cannot use faction specials next round | `JAM` |
-| **Stall** | Defer one event's resolution to the next era (one resolution cycle) | `STALL` |
+| **Stall** | In Round 1 or 2 before Era 5, prevent this era’s draw for one event. Only the first stalled or cascaded event in reveal order carries forward. | `STALL` |
 | **Redirect** | Retarget a named player's shift to the next outcome in its event's order | `REDIRECT` |
 | **Nullify** | Cancel a named player's action this round, including a Rally or Momentum declaration in Round 1 | `NULLIFY` |
 

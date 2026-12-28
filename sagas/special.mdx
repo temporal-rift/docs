@@ -46,6 +46,5 @@ whether this saga's grace period is still open.
 | In-memory timer is lost | The database sweep processes persisted due deadlines on a surviving instance |
 
 When zero contenders remain, `GameEnded` uses `ALL_PLAYERS_ABANDONED`, no winner fact is emitted, every final
-score is retained, and factions are revealed normally. An eligible normal-victory qualifier at the scoring boundary
-keeps precedence over last player standing. A grace expiry after game end retires its timer state without changing
-the roster or publishing a new abandonment.
+total is retained and factions are revealed normally. A grace expiry after game end retires
+its timer without changing the roster or publishing another abandonment.

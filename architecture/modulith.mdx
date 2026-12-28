@@ -23,8 +23,8 @@ sequenceDiagram
 
   S->>A: EraStarted (ApplicationEvent)
   A->>S: ActionRoundClosed (ApplicationEvent)
-  S->>SC: OutcomeApplied (ApplicationEvent)
-  SC->>S: ScoresUpdated (ApplicationEvent)
+  S->>SC: ObjectiveEraSettled
+  SC->>S: EraScored (snapshot and era cascade count)
 ```
 
 Modules never call each other's beans directly. All coordination goes through `ApplicationEventPublisher`.

@@ -47,7 +47,7 @@ or both of `RALLY` and `MOMENTUM`; it is a server-calculated offer and must neve
 
 ## SpecialActionAvailabilityReported 🔒
 
-In objective mode, each report may include non-null `foresightModes`, listing the actor's publicly valid Foresight modes (`WRITE_AND_PREVIEW`, `WRITE`, `PREVIEW_ONLY`, `RESERVE`). An empty array indicates none. It exposes no private target, preview contents or other player's intent. Older reports omit the field.
+The private `foresightModes` list identifies available choices (`WRITE_AND_PREVIEW`, `WRITE`, `PREVIEW_ONLY`, `RESERVE`). It never includes a private target or preview.
 
 ```json
 {
@@ -164,7 +164,7 @@ event carries into the next era through Stall or a paradox cascade.
 
 ## ActivistDeclarationRecorded 🌐
 
-In objective mode the recorded public campaign also includes `openingWeight` and `qualifyingWeight` (integers 0–90). The former is its public opening reference, the latter its minimum final weight for qualification. Legacy campaigns omit these fields.
+`openingWeight` is the public opening reference. `qualifyingWeight` is the minimum final weight for a campaign mark.
 
 ```json
 {
@@ -174,7 +174,9 @@ In objective mode the recorded public campaign also includes `openingWeight` and
   "playerId": "uuid",
   "mode": "RALLY",
   "targetEventId": "uuid",
-  "targetOutcomeId": "uuid"
+  "targetOutcomeId": "uuid",
+  "openingWeight": 40,
+  "qualifyingWeight": 50
 }
 ```
 
@@ -200,9 +202,8 @@ carried event is independent.
 }
 ```
 
-Published at Round 2 close only for a live Expose of an actual Round-1 Push, Suppress, or Swing. The reveal earns the
-Activist +2. A publicly eligible Amplify or disguised Decoy has no signature and produces no reveal. Only the
-exposed Round-1 signature is public.
+A live Expose at Round 2 close reveals an actual Round 1 Push, Suppress or Swing.
+Amplify and disguised Decoy produce no reveal. Expose awards no additional mark.
 
 ## ExposeBehaviorChanged 🌐
 
@@ -216,8 +217,7 @@ exposed Round-1 signature is public.
 }
 ```
 
-Published at Round 3 close only when the target changes to a different qualifying signature. This observation does
-not control or add to the Round-2 reveal score. It never includes the Round-3 signature or its target.
+A change to a different qualifying signature at Round 3 close is public. The new signature and target stay private.
 
 ## ActionRoundTimerExpired 🌐
 
