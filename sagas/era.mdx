@@ -7,7 +7,7 @@ description: "Per-era orchestration from event draw through resolution and win c
 **Trigger:** `EraStarted` event  
 **Service:** `game-service` / session module
 
-## Objective mode
+## Era settlement
 
 Session checks each terminal event against the current draw in reveal order. Timeline supplies one
 evaluation per committed player. An empty list means no commitments. A missing list, duplicate actor
@@ -17,33 +17,29 @@ Session applies due forfeits before it sends the eligible seats to scoring. Scor
 seat snapshot and queues `ObjectiveMarksBanked` together. If delivery repeats, the same game and era
 cannot earn another mark. Session checks grace deadlines again before deciding the ending.
 
-With at least two contenders, play continues through Era 5 even after collapse. Only the first stalled
+With at least two contenders, play continues through Era 5. Only the first stalled
 or cascaded event in reveal order carries forward. Fresh draws fill the other slots. Era 5 carries
 nothing and ends with `TimelineStabilized`. All remaining players tied for the most marks win.
 One remaining player wins immediately at the decision boundary. If all players abandon, nobody wins.
 
-## Legacy scoring steps
+## Opening and round order
 
 ```mermaid
 flowchart TD
-  A[EraStarted] --> B[Draw one event per player — emit EventsDrawn 🌐]
-  B --> C[Deal 7 per player by category weight — emit HandDealt × N 🔒]
-  C --> D[Wait for each player to keep 5 — emit HandSelected × N 🔒]
-  D --> DW[Declaration window — one timed phase, Rally/Momentum, then Round 1]
-  DW --> E[ActionRoundSaga round 1 — wait for ActionRoundClosed]
-  E --> F[ActionRoundSaga round 2 — wait for ActionRoundClosed]
-  F --> BP[Wait for authoritative AdjustedBandsPublished for this era]
-  BP --> G[ActionRoundSaga round 3 — wait for ActionRoundClosed]
-  G --> H[ResolutionSaga — wait for ScoresUpdated]
-  H --> I{Win condition?}
-  I -->|Winner found| J[Trigger EndGameSaga]
-  I -->|No winner| K[Drain pending cascade carry-overs]
-  K --> L[emit EraEnded and EraStarted for era N+1]
+  A[EraStarted] --> B[Reveal events and deal private offers]
+  B --> C[Select hands]
+  C --> D[Declaration window]
+  D --> E[Action rounds 1 and 2]
+  E --> F[Wait for round close and public bands]
+  F --> G[Action round 3 and resolution]
+  G --> H[Bank marks once]
+  H --> I{Another era?}
+  I -->|Yes| J[Select at most one carry and open the next era]
+  I -->|No| K[Finalize the result]
 ```
 
-Each player selects exactly five cards during the configured hand-selection window. `game.rules.hand-selection-timer-seconds` is one
-duration for every player count, 300 seconds in normal play, because all players select at the same time. A player who does not select in
-time receives a uniformly random five-card subset of their seven cards (`HandSelected: TIMEOUT_RANDOM`); this does not
+Players keep the number specified by `requiredSelectionCount`, normally five of seven.
+After the hand deadline the server chooses a uniformly random subset. It does not
 favor deal slots, categories, grades, or perceived card usefulness. A reconnect before the persisted deadline can
 still select; after it, the player sees the completed selection.
 
@@ -51,7 +47,7 @@ The last terminal selection opens one timed declaration window for the era; the 
 keep. Opening publishes `DeclarationWindowOpened` with the window's deadline once, and gives each player who can
 declare a private `DeclarationOptionsOffered` listing their eligible modes; a repeated or late opening publishes
 neither again. An Activist may record one Rally or eligible Momentum declaration while it is open, consuming their
-Round-1 action. An eligible player may instead explicitly decline, preserving their ordinary Round 1 action.
+Round 1 special slot. The card slot stays available. Declining preserves both slots.
 The phase persists the offered player set and each terminal decision. The final declaration or decline closes the
 window immediately; an empty eligible set also completes immediately. Missing participant state or faction defers
 opening until the durable trigger is retried. The normal 120-second limit is a fallback for pending decisions.
@@ -61,10 +57,6 @@ Between Round 2 and Round 3, the saga waits for timeline's authoritative band pu
 for the current era under the saga lock, so an early band signal survives until the round-close listener runs.
 Round 3 and its timer open only after both facts exist. Late bands keep the phase closed; restart, duplicates,
 and stale-era records cannot bypass the barrier.
-
-In legacy games, session drains the reveal-ordered carry-over set into `EraStarted.carryOverEventIds`. It counts
-only `CASCADED` terminal entries toward timeline collapse, but retains both `CASCADED` and `STALLED` entries. The
-following `EventsDrawn` labels each entry `FRESH`, `CASCADED`, or `STALLED`.
 
 ## Failure and compensation
 

@@ -12,12 +12,19 @@ Action round submission endpoints served by `game-service`.
 POST /api/v1/games/{gameId}/eras/{eraNumber}/hand-selection
 ```
 
-Before Action Round 1, choose exactly five distinct cards from your private seven-card deal. The unresolved deal and
-the authoritative expiry time are in `pendingHandSelection` from the game-state endpoint.
+Before Action Round 1, read `pendingHandSelection` from the game-state endpoint.
+Submit exactly `requiredSelectionCount` distinct IDs from its `cards` before `expiresAt`.
+The default offer has seven cards and requires five.
 
 ```json
 {
-  "keptCardInstanceIds": ["uuid", "uuid", "uuid", "uuid", "uuid"]
+  "keptCardInstanceIds": [
+    "54413a0e-b091-4e78-b9d6-75b05032a411",
+    "54413a0e-b091-4e78-b9d6-75b05032a412",
+    "54413a0e-b091-4e78-b9d6-75b05032a413",
+    "54413a0e-b091-4e78-b9d6-75b05032a414",
+    "54413a0e-b091-4e78-b9d6-75b05032a415"
+  ]
 }
 ```
 
@@ -36,10 +43,10 @@ the authoritative expiry time are in `pendingHandSelection` from the game-state 
 |---|---|---|
 | `409` | `409-08` | Selection window is not open or has expired |
 | `409` | `409-09` | Your hand selection is already resolved |
-| `422` | `422-11` | A submitted card is not in your pending deal |
+| `422` | `422-11` | A card is outside your deal or the distinct ID count differs from `requiredSelectionCount` |
 
-If the timer expires, the server chooses one of the 21 possible five-card subsets uniformly at random. It does not
-favor a card, grade, category, or deal slot; timing out loses the filtering choice, not the fairness of the deal.
+On timeout, the server selects uniformly among all subsets of the required size.
+For a five-of-seven deal, each of the 21 possible hands has the same chance.
 
 ## Record Activist declaration
 
@@ -60,8 +67,8 @@ not a free declaration action.
 ```
 
 `specialAction` is `RALLY` or `MOMENTUM`. The target must be an active current-era event and outcome. Momentum requires
-the same player's successful declaration in the immediately preceding era. A stalled target fails that era's
-declaration, breaks the streak, and grants no Momentum eligibility. A later declaration on the carried event is new.
+player's mark in the immediately preceding era. A stalled target cannot earn a mark.
+A later declaration on the carried event is independent.
 
 **Response `202`:**
 
@@ -185,7 +192,7 @@ Use `targetPlayerId` for `CORRUPT` and `EXPOSE`. Use `targetEventId` and `target
 `RALLY` and `MOMENTUM` are accepted only by the declaration endpoint. `EXPOSE` is valid only in Action Round 2 against
 another player whose public Round-1 summary shows a Probability Shifter card. It requires `targetPlayerId` and must
 omit `targetEventId`, `sourceOutcomeId`, and `targetOutcomeId`. Amplify and a Decoy disguised as a Probability Shifter
-are accepted targets but have no signature to reveal or score. Rejection depends only on the public summary.
+are accepted targets but have no signature to reveal. Rejection depends only on the public summary.
 
 ### Receipt for the combined plan
 
@@ -202,7 +209,7 @@ are accepted targets but have no signature to reveal or score. Rejection depends
 | `422` | `422-02` | Player is Jammed |
 | `422` | `422-03` | Invalid target, including a Trace event absent from the preceding round |
 | `422` | `422-05` | Special unavailable for this plan, including a missing or incompatible faction |
-| `422` | `422-12` | Card or special cannot be played in this era or round, including Trace in Era 1 Round 1, Stall or Cascade in the final era, Annihilate before the configured earliest Annihilate round (Round 2 by default), Thread, Reweave, Rewrite and Fulfillment after the configured faction-bet window (Round 2 by default), and Obscure in Round 3 |
+| `422` | `422-12` | Card or special outside its window. Examples include Trace in Era 1 Round 1, Stall in Round 3 or Era 5, Cascade in Era 5, Annihilate outside Round 2, and Thread, Reweave, Rewrite, Foresight, Fulfillment or Obscure in Round 3. |
 
 ## Submit a paradox-resolution card or pass
 

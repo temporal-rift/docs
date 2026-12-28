@@ -15,51 +15,29 @@ description: "Events emitted at era end and game conclusion"
 }
 ```
 
+`cascadedParadoxCount` counts distinct events that cascaded in the closing era.
+For example, one cascade in each of Eras 2 and 3 produces a count of one in both events.
+
 ## WinConditionMet 🌐
+
+When only one eligible player remains after the grace periods expire, that player wins.
+Game finishes any settlement in progress before publishing the winner.
 
 ```json
 {
   "gameId": "uuid",
   "winnerId": "uuid",
-  "faction": "WEAVERS",
-  "finalScore": 20,
-  "winType": "SCORE_THRESHOLD",
-  "winConditions": ["SCORE_THRESHOLD", "FACTION_OBJECTIVE"]
-}
-```
-
-One event per winner. `winType` is `SCORE_THRESHOLD` or `FACTION_OBJECTIVE` for a normal victory at the end of an
-era, or `LAST_PLAYER_STANDING` when all other players have abandoned and the remaining player's grace has not
-expired. When a winner met both conditions, `winType` is `SCORE_THRESHOLD`. `winConditions` lists every normal-victory
-condition the winner met, ordered `SCORE_THRESHOLD` before `FACTION_OBJECTIVE`; it is present on every normal-victory
-event and absent on a `LAST_PLAYER_STANDING` event. `finalScore` is the committed total; scoring already in flight
-completes before the deferred ending is chosen. An expired player cannot win by being processed last.
-
-## TimelineCollapsed 🌐
-
-Emitted when the 3rd affected event cascades. Multiple persistent paradox findings on one event count once.
-
-`winners` are every player with the highest total score after that era's scoring, including cascade penalties;
-ties share the win. Faction and declarations do not affect the result. Players who abandoned are always `losers`.
-Under `ERA_PLACEMENT` the collapsing era's placement applies first and `winners` are the seats with the highest
-cumulative match points instead.
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 3,
-  "winners": [{ "playerId": "uuid", "faction": "ERASERS" }],
-  "losers":  [{ "playerId": "uuid", "faction": "ACTIVISTS" }]
+  "faction": "ACTIVISTS",
+  "objectiveMarks": 2,
+  "winType": "LAST_PLAYER_STANDING"
 }
 ```
 
 ## TimelineStabilized 🌐
 
-In objective mode, compare banked totals after Era 5 among players who have not abandoned.
-A 3–2 lead followed by gains of 0 and 1 produces two winners at 3–3. The same gains from 4–1
-produce a sole winner at 4–2. A cascade threshold never ends an objective game early.
-
-In legacy games this event follows the final era when no earlier victory condition applies.
+After Era 5, compare banked totals among players who have not abandoned.
+At 3–3–1 the two leaders share the win. At 4–2–1 the leader wins alone.
+Cascades never shorten the five-era schedule.
 
 ```json
 {
@@ -72,13 +50,6 @@ In legacy games this event follows the final era when no earlier victory conditi
 }
 ```
 
-By default `winners` are every player with the highest total score, shared on ties. Under `ERA_PLACEMENT` they are
-the seats with the highest cumulative match points, shared on ties with no objective-progress tiebreak. Where the optional faction-claims
-rule is switched on, `winners` are instead the Prophets with enough written outcomes resolved as written and the
-Weavers with a long enough unbroken chain, with the highest score deciding only when nobody qualifies; there
-`activeChainLength` appears for a qualifying Weaver and gives that chain's confirmed links. Players who abandoned
-never win and are always `losers`.
-
 ## GameEndedAbnormally 🌐
 
 `reason` is `deck-exhausted`, `resolution-failed`, or `all-players-abandoned`. Each leads to `GameEnded` with
@@ -87,26 +58,21 @@ No winner fact is emitted for these endings.
 
 ## GameEnded 🌐
 
-In objective mode every participant's final score entry also includes `objectiveMarks` (0–5). The score fields remain available for the legacy contract. Era 5 uses the existing `TIMELINE_STABILIZED` reason and its authoritative winners.
+`finalScores` gives the committed marks for every original seat, including abandoned players.
 
 ```json
 {
   "gameId": "uuid",
-  "endReason": "WIN_CONDITION_MET",
+  "endReason": "TIMELINE_STABILIZED",
   "finalScores": [
-    { "playerId": "uuid", "faction": "WEAVERS", "score": 20, "matchPoints": { "numerator": 5, "denominator": 2 } },
-    { "playerId": "uuid", "faction": "ERASERS", "score": 14, "matchPoints": { "numerator": 2, "denominator": 1 } }
+    { "playerId": "uuid", "faction": "ACTIVISTS", "objectiveMarks": 4 },
+    { "playerId": "uuid", "faction": "PROPHETS", "objectiveMarks": 2 },
+    { "playerId": "uuid", "faction": "ERASERS", "objectiveMarks": 1 }
   ]
 }
 ```
 
-`endReason`: `WIN_CONDITION_MET` (each winner's `WinConditionMet.winType` says how), `TIMELINE_COLLAPSED`,
-`TIMELINE_STABILIZED`, or, for a game that ended abnormally with no winners, `DECK_EXHAUSTED`,
-`RESOLUTION_FAILED`, or `ALL_PLAYERS_ABANDONED`.
-
-`finalScores` is the complete game-end score snapshot: the totals after the last scored era. Finalizing the game
-awards no further score. Each entry's `matchPoints` is optional and present only under `ERA_PLACEMENT`: the seat's
-final cumulative match points.
+Finalization adds no further marks. Use the preceding winner event to identify eligible winners.
 
 ## FactionRevealed 🌐
 
@@ -116,6 +82,7 @@ Produced after `GameEnded`. Factions become public to all players.
 {
   "gameId": "uuid",
   "reveals": [
+    { "playerId": "uuid", "faction": "ACTIVISTS" },
     { "playerId": "uuid", "faction": "ERASERS" },
     { "playerId": "uuid", "faction": "PROPHETS" }
   ]

@@ -370,9 +370,7 @@ selected a different outcome without that erasure. The erasure may be a direct A
 Cascade, and a consumer matches an entry to its annihilation fact by `targetEventId` and `targetOutcomeId`. Only
 timeline holds the roll, so it decides this and publishes the list with the outcome; each outcome id appears at most
 once. An erasure that would leave a lone survivor above the 90% ceiling is rejected, so the list has at most one entry
-in practice even though the schema does not limit it. Producers at 7.4.0 or later always send the field: an empty list
-means no erasure changed the winner, while an absent field means an older producer and the consumer keeps its previous
-behaviour. Because the list travels in the same message as the outcome, a redelivery carries the identical list.
+in practice. An empty list means no erasure changed the draw. Eraser credit depends on removing a sole leader.
 
 ## EraResolutionCompleted 🔒
 
@@ -415,61 +413,4 @@ Each public row contains only `playerId`, `delta` (0 or 1) and `total` (0–5). 
 Discard incomplete or stale snapshots.
 
 Only a qualified evaluation on an event that reached `OUTCOME_APPLIED` earns a mark.
-A later stall or cascade voids that opportunity. The snapshot precedes the next era or ending
-and replaces both legacy scoring and placement updates in objective mode.
-
-## ScoresUpdated 📢
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 1,
-  "updates": [{
-    "playerId": "uuid",
-    "faction": "PROPHETS",
-    "pointsDelta": 4,
-    "reason": "EVENT_RESOLVED_AS_WRITTEN",
-    "newTotal": 12
-  }]
-}
-```
-
-`read-service` reshapes this per connected viewer before delivery: an `updates` entry keeps `faction` and
-`reason` only for the session belonging to that entry's `playerId`. Every other session receives the same
-entry with both fields removed — `playerId`, `pointsDelta`, and `newTotal` stay visible to everyone.
-`suppressedBy` follows the same entitlement as `reason`: it is omitted whenever `reason` is omitted, so an
-opponent's entry never discloses the credited reason.
-`reason` stays a string and also documents the four voided-bet reasons: `DECLARED_OUTCOME_VOIDED`,
-`SECRET_OUTCOME_VOIDED`, `WRITTEN_OUTCOME_VOIDED`, and `CHAIN_LINK_VOIDED`, each paid at most once per
-seat and era when the committed outcome is erased.
-
-`suppressedBy` is optional and present only on an entry whose `pointsDelta` is 0 because an exclusive credit
-group credited another reason in the same seat-era. It names the reason credited instead; a repeat of the
-credited reason names itself. It follows the same entitlement as `reason`: it is omitted whenever `reason` is omitted.
-
-## EraStandingsUpdated 🌐
-
-```json
-{
-  "gameId": "uuid",
-  "eraNumber": 1,
-  "standings": [{
-    "playerId": "uuid",
-    "eraScore": 6,
-    "eligible": true,
-    "eraAward": { "numerator": 2, "denominator": 1 },
-    "matchPoints": { "numerator": 2, "denominator": 1 }
-  }]
-}
-```
-
-One era's placement standings. Every field is required; `standings` holds one entry per seat the game started
-with, in seat order. `eraScore` is the points the seat scored in this era; `eligible` is `false` for a seat that
-has abandoned or whose era score is 0 or below, with a zero `eraAward`; `eraAward` is the match points this era
-awarded the seat, with tied seats sharing their places' awards; `matchPoints` is the seat's cumulative sum of era
-awards, this era included.
-
-Published only under `ERA_PLACEMENT`, exactly once per era. It follows that era's `ScoresUpdated` and precedes any
-ending fact of that era (`WinConditionMet`, `TimelineCollapsed`, `TimelineStabilized`, or `GameEndedAbnormally`).
-Match points are `{ numerator, denominator }` in lowest terms; the denominator divides 60. Compare by
-cross-multiplication and never round.
+A stall or cascade voids that opportunity. The snapshot precedes the next era or ending.
