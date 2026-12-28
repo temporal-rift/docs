@@ -5,47 +5,48 @@ description: "Topics, partitioning strategy, and consumer idempotency"
 
 ## Topics
 
-| Topic | Producer | Consumers | Partition key |
+| Topic | Authorized writer | Service readers | Partition key |
 |---|---|---|---|
 | `game.events` | game-service | timeline-service, read-service | `gameId` |
+| `game.actor-round-plans` | game-service | read-service only | `gameId` |
+| `game.actor-round-plans.dlq` | read-service | — | `gameId` |
+| `game.round-resolution` | game-service | timeline-service only | `gameId` |
+| `game.round-resolution.dlq` | timeline-service | — | `gameId` |
 | `timeline.events` | timeline-service | game-service, read-service | `gameId` |
 | `game.commands` | *(no in-workspace producer)* | game-service (`PlayerReconnectKafkaConsumer`) | `lobbyId` or `gameId` |
-| `game.events.dlq` | timeline-service, read-service (dead-letter target for their `game.events` consumers after retries are exhausted) | — | `gameId` |
-| `timeline.events.dlq` | game-service, read-service (dead-letter target for their `timeline.events` consumers after retries are exhausted) | — | `gameId` |
-| `game.commands.dlq` | game-service (dead-letter target for `PlayerReconnectKafkaConsumer` after retries are exhausted) | — | `lobbyId` or `gameId` |
+| `game.events.dlq` | timeline-service | — | `gameId` |
+| `timeline.events.dlq` | game-service | — | `gameId` |
+| `game.commands.dlq` | game-service | — | `lobbyId` or `gameId` |
 
-There is one dead-letter topic per source topic, not one shared dead-letter topic — this keeps a parked record on
-the same partition number as its source, so an operator can replay one game's parked records in order. All six
-topics are created with three partitions and an explicit `retention.ms`, set by `infrastructure`'s `kafka-topics`
-Compose job, which runs `provision-kafka-topics.sh`: 7 days for `game.events`/`timeline.events`, 1 day for
-`game.commands`, and 30 days for every `.dlq` topic — long enough to investigate a parked poison message.
+The broker provisions five source topics and one dead-letter topic per source. Each has three partitions.
+When a consumer parks a failed record, it keeps the source partition number. The broker retains commands
+for one day, the other four source streams for seven days and all dead-letter records for 30 days.
+
+Game publishes the [private plan receipt and frozen round](/events/action-rounds) on separate topics.
+Read can recover the committing player's choices without receiving the full round. Timeline can resolve
+the round without subscribing to private receipts.
 
 <Note>
 Each publisher owns its outbox. Game uses Spring Modulith's `event_publication`. Timeline uses Spring Modulith with Namastack JDBC and stores publications in `outbox_record`. Both relays publish directly to the domain topics. See [Outbox Pattern](/architecture/outbox).
 </Note>
 
-## Partitioned by gameId
+## Partitioning and delivery order
 
-The partition key is always `gameId`. This guarantees all events for a single game arrive at the same partition **in order** — required for correct event sourcing replay in `timeline-service` and correct read model projection in `read-service`.
+Kafka preserves append order within one topic partition. Game events use `gameId` as the key.
+Commands can use `lobbyId` before a game exists. Matching keys across topics do not establish delivery order.
 
-Processing order is guaranteed within a consumer group. Independent groups can progress at different speeds, so
-records that mutate causally dependent state must share one logical consumer.
+Timeline consumes game lifecycle records through `timeline-service.futureevent.game-events` and frozen
+rounds through `timeline-service.futureevent.round-resolution`. It waits for the required game state
+and settles rounds in sequence. Read can receive readiness before or after the private plan receipt.
 
-Timeline-service consumes era initialization, event drafting, action submissions, round closure, resolution, and
-lifecycle cleanup through `timeline-service.futureevent.game-events`. Its listener dispatches synchronously to
-focused handlers, each committing its record transaction before the next record is processed. A slow
-`EventsDrawn` transaction therefore delays the following Stall and round closure instead of making replay discard
-their target as unknown. The independent faction-membership projection retains its own group.
-
-Logical idempotency identities are retained when consumer groups change. Replaying retained records under the new
-group suppresses already committed effects through the existing `(event_id, consumer)` claims. Deploy the lifecycle
-listener and handlers together; do not run the previous lifecycle listeners alongside the new group.
+When a consumer group changes, handlers retain their logical consumer identities. The existing
+`(event_id, consumer)` claims suppress duplicate effects when Kafka replays retained records.
 
 ## Design decisions
 
 <AccordionGroup>
-  <Accordion title="One topic per bounded context, not one per event type">
-    Splitting by event type would create hundreds of topics, fragment consumer group coordination, and make it impossible to guarantee ordering across related events for the same game.
+  <Accordion title="Separate topics for different readers">
+    Readiness, private receipts and frozen rounds have different audiences. Topic permissions let the broker enforce those boundaries before it delivers a record.
   </Accordion>
   <Accordion title="Commands and events on separate topics">
     Commands and events carry different failure semantics and consumer group lifecycles, which justifies keeping

@@ -248,7 +248,10 @@ Objective-mode Foresight preserves `foresightMode` and, for `RESERVE`, the catal
 
 `RoundResolutionRequested` carries a complete frozen round per game, era and round on the restricted `game.round-resolution` topic. The input includes the active players' locked plans, any declarations, and the final cancellation targets by player and slot. The timeline service consumes this handoff. Round readiness and public summaries omit the frozen plans.
 
-`ActorRoundPlanLocked` is a private receipt for the committing player on `game.actor-round-plans`. `RoundParticipantReady` on `game.events` exposes only the round coordinates and player ID. Neither event authorizes Timeline to apply effects.
+Game publishes `ActorRoundPlanLocked` on `game.actor-round-plans`. Only Read consumes this topic,
+and only the committing player can recover the receipt. The public `RoundParticipantReady` event on
+`game.events` exposes the round coordinates and player ID. Read can receive these two events in either
+order. Neither event authorizes Timeline to apply effects.
 
 ## ActionRoundClosed 🌐
 
