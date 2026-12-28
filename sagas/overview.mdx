@@ -41,9 +41,9 @@ graph TD
   E1 --> AR3[ActionRoundSaga round 3]
   E1 --> RS[ResolutionSaga]
   RS --> PR[ParadoxResolutionSaga — 0..N per era]
-  PR -->|3rd cascade| GE[EndGameSaga]
-  E1 -->|no winner| E2[EraSaga era N+1]
-  E2 -->|no winner| EN[...]
+  E1 -->|at least two contenders| E2[EraSaga eras 2 through 5]
+  E1 -->|fewer than two contenders| GE[EndGameSaga]
+  E2 -->|Era 5 complete or fewer than two contenders| GE
 
   PRS[PlayerReconnectSaga — infrastructure-triggered]
 ```
